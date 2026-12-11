@@ -71,7 +71,19 @@ By default the answer goes to the chat of the bot that owns the Item. You can ch
 
 ## View on your phone
 
-The phone view is optional and off until you turn it on. Read [Safety and privacy](#safety-and-privacy) before you use it.
+> **⚠️ Before you use the phone view**
+>
+> This feature is off at first. Whether to use it is your decision, and you use it **at your own risk**. See [Safety and privacy](#safety-and-privacy) for details.
+>
+> - **Do not tap buttons in ads.** Ads may appear, for example after a "security check" screen in a QR code app. Be careful not to tap "Open", "Download", "Install", "Continue" or similar buttons in an ad by mistake. RPGameMenu shows no ads. Before you open the link, check that the address matches the one on your computer.
+> - **The QR code and URL are your key.** Do not show them to anyone or include them in photos, screen shares or streams. Anyone who gets them may be able to see your bots' information and, depending on your settings, send replies as you.
+> - **Use it only on a Tailscale network that is yours alone.** Do not use it on a network shared with a company or other people, or with Funnel, which opens it to the whole internet.
+> - **If you lose your phone or the key may have leaked,** press **New key** on the computer right away.
+> - A reply sent from your phone can make a bot start real work. Check it before you send it.
+> - We cannot help with faults, ads, charges or wrong settings in Tailscale or any other company's service or app.
+> - It has not been tested on a real iPhone and may not work on every phone.
+>
+> **The author is not liable for any damage from using this feature, including leaked information, mistaken actions, harm from ads or fake buttons, lost data, or charges.**
 
 ### First time
 
