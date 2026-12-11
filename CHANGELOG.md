@@ -4,7 +4,8 @@ All notable changes to RPGameMenu are listed here. Versions follow [Semantic Ver
 
 ## 0.1.1
 
-- Smaller download: the character cards take less space, and spare artwork that was not normally shown is no longer included. Nothing changes in how the plugin works.
+- Smaller download: spare artwork that was not normally shown is no longer included.
+- Added a notice about using the phone view to the README.
 
 ## 0.1.0
 
