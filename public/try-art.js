@@ -55,7 +55,7 @@ export function smallSrc(job, state, look) {
   return `${SP}${charaFile(job, state)}`
 }
 
-/** 大きいカードの場所。その職業のカードがあれば ./sprites-try/card/（いつもカード）。なければ null（今の大きい絵）。 */
+/** 大きいカードの場所。その職業のカードがあれば ./sprites-try/card/（いつもカード）。なければ null（ドット絵を大きく出す）。 */
 export const cardSrc = (job, look) => (look?.card && job && look.tryArt.card.includes(job.file) ? `${CARD}${job.file}.png` : null)
 
 /** 「あなた」の名前（覚えの youName。空なら「あなた」）。字の数で 12 字まで。 */
@@ -73,4 +73,4 @@ export function youSrc(prefs, look, waiting = false) {
 }
 
 /** 画面で絵として当ててよい場所か（party-app.js の draw。決まった置き場所の png だけ）。 */
-export const BG_OK = /^\.\/(?:sprites|art|sprites-try|sprites-try\/card|sprites-try\/stand)\/[a-z0-9-]+\.png$/
+export const BG_OK = /^\.\/(?:sprites|sprites-try|sprites-try\/card|sprites-try\/stand)\/[a-z0-9-]+\.png$/

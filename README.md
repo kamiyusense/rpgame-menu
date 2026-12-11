@@ -19,7 +19,7 @@ Orca lists what the plugin asks for before it installs anything. Read the list, 
 - Answering a bot is picking a line in a menu window, like choosing a command in a game.
 - Pixel-art characters in 33 classes, 5 color themes and 9 languages.
 
-**Status of version 0.1.0:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
+**Status of version 0.1.1:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
 
 ## What it does
 

@@ -59,21 +59,6 @@ export const JOBS = Object.freeze([
   job('ペインター', 'painter', BASIC_POSES),
   job('オーケストリスト', 'orchestrist', BASIC_POSES)
 ])
-/**
- * 大きい立ち絵がある職業（public/art/<file>.png、384×384 の透明 PNG）。
- * 大きく見せる所（大きい画面のステータス・職業を選ぶ画面）だけで使う。
- * 小さい所（右の棚・地図・行・なかまの小窓・ミニカード）は今のドット絵のまま。
- * 大きい絵は1枚（状態で絵は替わらない）。状態はオーラ・動き・札（❗・Zzz）で見せる。
- * ここにない職業（増えたばかりの職業）は、今のドット絵を大きく出す。
- */
-export const ART_JOBS = Object.freeze([
-  'yusha', 'soryo', 'mahotsukai', 'elf', 'knight', 'warrior', 'thief', 'sage', 'bard', 'alchemist',
-  'merchant', 'blacksmith', 'summoner', 'dancer', 'ninja', 'king', 'magicsword', 'archer', 'dragonknight', 'dragoon',
-  'blackmage', 'whitemage', 'timemage', 'darkknight', 'samurai', 'berserker', 'necromancer', 'scholar', 'golem', 'demongirl'
-])
-/** 職業 → 大きい絵の名前（public/art/ の下。ないなら null）。 */
-export const artFile = (job, have = ART_JOBS) => (job && have.includes(job.file) ? `${job.file}.png` : null)
-
 /** 「おまかせ」で散らす職業（JOBS の auto のもの）。 */
 export const AUTO_JOBS = Object.freeze(JOBS.filter((j) => j.auto))
 /**

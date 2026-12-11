@@ -2,6 +2,10 @@
 
 All notable changes to RPGameMenu are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.1
+
+- Smaller download: the character cards take less space, and spare artwork that was not normally shown is no longer included. Nothing changes in how the plugin works.
+
 ## 0.1.0
 
 First public release.

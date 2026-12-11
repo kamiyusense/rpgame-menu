@@ -51,7 +51,6 @@ Unless noted otherwise, the artwork is covered by the MIT License too.
 | --- | --- |
 | `public/sprites/` | Characters, worker robots and the coffin were made with ChatGPT and Grok as pixel-art sheets, then cut out and reduced. |
 | `public/sprites-try/` | Made with ChatGPT and Grok as pose sheets and cards, then cut out. Cards and poses for more classes were added later. `card/` holds the class cards and `stand/` the figures without background and frame. |
-| `public/art/` | Drawn for RPGameMenu by an AI agent, then reduced. Not taken from Regia. |
 | `public/pwa/pixel-192.png`, `public/pwa/pixel-512.png` | Made for RPGameMenu from `public/sprites/yusha-idle.png`, enlarged on a plain background. |
 | `public/pwa/` (all other icons) | Phone home-screen icons. Original characters made by kamiyusense. |
 

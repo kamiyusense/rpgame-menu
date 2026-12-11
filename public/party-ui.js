@@ -2,7 +2,7 @@
 // 文字はぜんぶ e() を通す。style 属性は使わない（Orca の画面の決まり）。棒の長さは data-w を画面の側で当てる。
 // キャラ・ロボット・オーラ・動きは全体図の部品（public/zu.js）をそのまま使う。
 
-import { artFile, assignJobs, charaClass, charaFile, initialOf, JOBS, robotClass, workerFile, workerName as nameOf, findJob } from './zu.js'
+import { assignJobs, charaClass, charaFile, initialOf, JOBS, robotClass, workerFile, workerName as nameOf, findJob } from './zu.js'
 import {
   aiName,
   allOrder,
@@ -39,7 +39,6 @@ import { qrSvg } from './qr.js'
 import { cardSrc, looks, smallSrc, YOU_DEFAULT, YOU_NAME_MAX, youJob, youName, youSrc } from './try-art.js'
 
 const SP = './sprites/'
-const ART = './art/'
 const list = (x) => (Array.isArray(x) ? x : [])
 
 /**
@@ -111,17 +110,15 @@ const clock = (ms) => {
 /** 元のアイコン（名前の左に小さく）。絵は画面の側で rpg.icon から入れる。なければ頭の1文字。 */
 export const icon = (b) => `<span class="ico" data-icon="${e(b.id)}" aria-hidden="true">${e(initialOf(b.name))}</span>`
 /**
- * 大きく見せる所の絵：大きい立ち絵があればそれ（./art/）、なければ今のドット絵。
- * その職業のカード（./sprites-try/card/）があれば、カードをそのまま出す（大きい絵はいつもカード）。
+ * 大きく見せる所の絵：その職業のカード（./sprites-try/card/）。カードがない・まだ読めていないときは、ドット絵を大きく出す。
  */
 const bigBg = (job, state, look = null) => {
   const card = cardSrc(job, look)
   if (card) return { bg: card, cls: ' art card' }
-  const art = artFile(job)
-  return art ? { bg: `${ART}${art}`, cls: ' art' } : { bg: `${SP}${charaFile(job, state)}`, cls: '' }
+  return { bg: `${SP}${charaFile(job, state)}`, cls: '' }
 }
 /**
- * キャラの絵。size が 'xl'（大きい画面のステータス）のときだけ大きい立ち絵にする。オーラ・動き・札は同じ。
+ * キャラの絵。size が 'xl'（大きい画面のステータス）のときだけ大きい絵にする。オーラ・動き・札は同じ。
  * look（try-art.js の looks）を渡した所だけ、見た目の切り替えが効く。
  *   'l'（ぜんいん）・'xl'（ステータス）＝大きい絵（いつもカード）、's'・'xs'（地図・全体図・なかま）・'m'（右の棚の行）＝小さい絵（ためし／立ち絵）。
  */

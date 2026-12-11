@@ -81,7 +81,7 @@ const PHONE_ASSETS = new Set([
   // party-ui.js が QR の部品を読むので、スマホの画面でも読めるようにする（中身は計算だけ）。
   'qr.js'
 ])
-const PHONE_IMAGE = /^(?:sprites|art|sprites-try(?:\/card|\/stand)?)\/[a-z0-9-]+\.png$/
+const PHONE_IMAGE = /^(?:sprites|sprites-try(?:\/card|\/stand)?)\/[a-z0-9-]+\.png$/
 // ホーム画面のアイコン（6種類 × 192・512）。
 const PHONE_PWA_ICON = /^pwa\/(?:real-face|real-bust|chibi-face|chibi-bust|dot-face|dot|pixel)-(?:192|512)\.png$/
 const HOST_RE =/^(?:localhost|127\.0\.0\.1|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*)$/
