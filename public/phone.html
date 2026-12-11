@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- 何よりも先に、アドレス欄から鍵（?k=）を消す。 -->
+    <script src="/public/phone-boot.js"></script>
+    <title>RPGameMenu（スマホ）</title>
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="icon" type="image/png" href="/public/pwa/dot-192.png" />
+    <link rel="apple-touch-icon" href="/public/pwa/dot-192.png" />
+    <!-- iPhone のホーム画面のアイコンは 180×180 を探すので、大きさを書いた指定も置く（絵は同じ。選んだアイコンへの差し替えは両方にかかる）。 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/public/pwa/dot-192.png" />
+    <meta name="theme-color" content="#261e5e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- ホーム画面から開いたとき、上の時計・電池の帯を画面の色に重ねる（上の安全域は party.css の env(safe-area-inset-top) で空ける）。 -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="RPGameMenu" />
+    <link rel="stylesheet" href="/public/zu.css" />
+    <link rel="stylesheet" href="/public/party.css" />
+  </head>
+  <body class="phone-page">
+    <div id="phone" class="phone-shell">
+      <header class="phone-head win">
+        <div class="phone-top">
+          <h1 class="phone-title">RPGameMenu</h1>
+          <span class="phone-ro" data-t="見るだけ">見るだけ</span>
+        </div>
+        <div id="phone-counts" class="phone-counts"></div>
+        <p id="phone-offline" class="phone-offline bad" role="status" hidden></p>
+        <!-- PC が Orca・送った記録を読めていないときの知らせ（つながらない知らせと同じ形）。 -->
+        <p id="phone-error" class="phone-offline bad" role="status" hidden></p>
+      </header>
+      <!-- 本文を丸ごと aria-live にすると、読み込みのたびに全部を読み上げる。読み上げる知らせは #phone-say だけに入れる。 -->
+      <p id="phone-say" class="sr-only" role="status"></p>
+      <main class="win big phone-main">
+        <header class="wh"><h2 id="title" data-t="パーティ">パーティ</h2></header>
+        <div id="page"><p class="dim" data-t="読んでいる…">読んでいる…</p></div>
+      </main>
+      <!-- 古い端末（iOS 15.3 以下など）で phone.js が動かないときの案内。スクリプトなしで、しばらくたっても読み込めなければ CSS で出す（動けば phone.js が消す）。 -->
+      <div id="phone-boot-fail" class="phone-boot-fail" role="alert">
+        <p lang="ja" data-t="このブラウザでは画面を出せませんでした。iOS 15.4 以降の Safari（おすすめは 16.4 以降）で開き直すか、読み込み直してください。">このブラウザでは画面を出せませんでした。iOS 15.4 以降の Safari（おすすめは 16.4 以降）で開き直すか、読み込み直してください。</p>
+        <p lang="en">This browser could not show the screen. Open it again in Safari on iOS 15.4 or later (16.4 or later recommended), or reload the page.</p>
+      </div>
+      <noscript>
+        <p class="phone-noscript bad" lang="ja">JavaScript を ON にしてください。RPGameMenu のスマホの画面は JavaScript で動きます。</p>
+        <p class="phone-noscript bad" lang="en">Please turn on JavaScript. The RPGameMenu phone screen needs JavaScript.</p>
+      </noscript>
+    </div>
+    <!-- 下に固定した4つのタブ（マップ・きめること・パーティ・ほか）と、「ほか」を押したときに出る残りのページ。 -->
+    <div id="phone-sheet" class="phone-sheet" data-act="more-close" role="group" aria-label="ほか" hidden></div>
+    <nav id="phone-tabs" class="phone-tabs" aria-label="ページ切替"></nav>
+    <script type="module" src="/public/phone.js"></script>
+  </body>
+</html>

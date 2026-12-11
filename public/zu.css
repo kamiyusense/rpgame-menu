@@ -1,0 +1,191 @@
+/* Regia（MIT, cryptosecco）の panel/regia.css の図の線（.flusso・.arco・.trattini・.luce・.capo と動きを止めたときの決まり）をもとにした */
+/* 画面① 全体図。ボットは枠で囲まず、暗い背景にキャラ（GPT のドット版）がそのまま立つ。作業員は小さなロボット（使われていなければ棺桶）。 */
+
+.zu {
+  --amber: #ffc24a; --blue: #6cc8ff; --green: #7be08a; --red: #ff7a7a; --faint: #8a83b0; --lume: #ffffff;
+  position: relative; overflow-x: hidden;
+}
+.zu-stage { position: relative; margin: 0 auto; }
+.zu-old { margin: 0 0 8px; color: var(--hi, #ffe9a8); font-size: 14px; }
+.zu-empty { color: var(--dim, #a49cc8); text-align: center; margin: 40px 12px; }
+
+/* ---- 線（Regia の流れの線）。矢印なし：渡す側から受け取る側へ、点線が流れる。 ---- */
+.zu-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.zu-line { --c: var(--faint); }
+.zu-line.k-active { --c: var(--blue); }
+.zu-line.k-waiting { --c: var(--amber); }
+.zu-line.k-done { --c: var(--green); }
+.zu-line.k-error { --c: var(--red); }
+.zu-line .arco, .zu-line .dash, .zu-line .luce { fill: none; }
+/* 済み・静か：うすい線 */
+.zu-line .arco { stroke: var(--c); stroke-width: 1.4; stroke-dasharray: 7 5; opacity: .5; }
+.zu-line.k-done .arco { opacity: .45; }
+.zu-line.k-error .arco { opacity: .9; stroke-width: 1.8; }
+/* 準備中：細かい点の線 */
+.zu-line.k-soon .arco { stroke-dasharray: 1.5 4.5; opacity: .6; }
+/* 手紙のやりとり：点線（丸い点） */
+.zu-line.tegami .arco { stroke-dasharray: 0.1 5; stroke-linecap: round; stroke-width: 2.6; opacity: .85; }
+.zu-line .capo { fill: var(--c); opacity: .7; }
+/* ユーザー待ち・今動いている：太く光り、点線が流れる */
+.zu-line.moving { filter: drop-shadow(0 0 4px var(--c)); }
+.zu-line.moving .arco { stroke-width: 5; stroke-dasharray: none; opacity: .55; }
+.zu-line.moving .dash { stroke: #fff; stroke-width: 2.2; stroke-dasharray: 7 5; animation: zu-scorre .8s linear infinite; }
+.zu-line.moving.tegami .dash { stroke-dasharray: 0.1 6; stroke-linecap: round; stroke-width: 3; }
+.zu-line.moving .luce { stroke: var(--lume); stroke-width: 5; stroke-dasharray: 22 78; animation: zu-luce 2.6s linear infinite; }
+/* 色を混ぜる書き方が無い iOS（16.1 以下）では、上の明るい色のまま。 */
+@supports (color: color-mix(in srgb, red, blue)) { .zu-line.moving .luce { stroke: color-mix(in srgb, var(--c) 35%, var(--lume)); } }
+.zu-line.moving .capo { display: none; }
+@keyframes zu-scorre { to { stroke-dashoffset: -12; } }
+@keyframes zu-luce { from { stroke-dashoffset: 22; } to { stroke-dashoffset: -78; } }
+
+/* ---- ユーザーとキューの札（RPG の小さな窓） ---- */
+.zu-plate {
+  position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 38%), linear-gradient(90deg, var(--win1, #6553b0), var(--win2, #3f3282));
+  border: 2px solid var(--edge, #e9e4ff); border-radius: 8px; box-shadow: 0 0 0 2px var(--edge2, #7a6bc0) inset, 0 4px 0 rgba(0,0,0,.35);
+  text-align: center; line-height: 1.25; padding: 2px 8px;
+}
+.zu-plate-name { font-size: 15px; color: var(--text, #f4f1ff); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zu-plate-sub { font-size: 12px; color: var(--dim, #a49cc8); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zu-plate-sub.call { color: var(--amber); }
+.zu-plate-sub.soon { color: var(--faint); }
+/* 「あなた」の名札の左に、せっていで選んだ見た目（小さい絵）。オーラ・動きは駒と同じクラス。 */
+.zu-plate.has-face { padding-left: 46px; }
+.zu-plate .zu-you-chara { position: absolute; left: 3px; bottom: 1px; width: 40px; height: 40px; }
+
+/* ---- ボット1体：枠なし。左にアイコン、その横にキャラ、下に名前。 ---- */
+.zu-bot { position: absolute; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.zu-bot > * { position: absolute; }
+.zu-bot:focus-visible .zu-name { text-decoration: underline; }
+.zu-icon { border-radius: 50%; overflow: hidden; background: #2a2450; border: 2px solid #d8d2ff; display: flex; align-items: center; justify-content: center; }
+.zu-icon img { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
+.zu-initial { font-size: 12px; color: #fff; line-height: 1; }
+/* ドット絵：切り分けた大きさのまま（原寸）出し、点をにじませない。画面の倍率が 1 でないときも、点はくっきり拡大する。 */
+.zu-chara, .zu-robot { background-repeat: no-repeat; background-position: center bottom; background-size: 100% 100%; image-rendering: pixelated; }
+.zu-shadow { border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); }
+.zu-bot.s-paused .zu-chara { opacity: .85; }
+
+/* ---- 状態のオーラ：作業中＝水色・ユーザー待ち＝オレンジの光を、ドット絵の輪郭に沿って出す ----
+   四角い枠ではなく、同じ絵の写し（::before）に drop-shadow を重ねて、絵の後ろに置く。絵そのもの（::after）はその上。
+   ゆっくり明るさが変わる動きは、写しの opacity だけを変える（重くならない）。動きを止める設定では明るさは変えない。
+   色は線と同じ（--blue・--amber）。古い紙（明るい背景）では濃い色に替え、内側に細いふちを足して見えるようにする。
+   クラスは public/zu.js の AURA・WORKER_AURA の表から付く（style 属性は使わない）。 */
+.zu { --aura-work: var(--blue); --aura-wait: var(--amber); --aura-edge-work: rgba(108,200,255,.9); --aura-edge-wait: rgba(255,194,74,.9); }
+body[data-theme="kami"] .zu { --aura-work: #0a8fe8; --aura-wait: #f07800; --aura-edge-work: #0060b0; --aura-edge-wait: #b85000; }
+.zu-chara.aura-work, .zu-chara.aura-wait, .zu-robot.aura-work, .zu-robot.aura-wait { background-size: 0 0; }
+.zu-chara.aura-work::before, .zu-chara.aura-wait::before, .zu-robot.aura-work::before, .zu-robot.aura-wait::before,
+.zu-chara.aura-work::after, .zu-chara.aura-wait::after, .zu-robot.aura-work::after, .zu-robot.aura-wait::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;
+  background-image: inherit; background-repeat: no-repeat; background-position: center bottom; background-size: 100% 100%; image-rendering: pixelated;
+}
+.zu-chara.aura-work::before, .zu-robot.aura-work::before {
+  filter: drop-shadow(0 0 1px var(--aura-edge-work)) drop-shadow(0 0 2px var(--aura-work)) drop-shadow(0 0 4px var(--aura-work)) drop-shadow(0 0 7px var(--aura-work));
+}
+.zu-chara.aura-wait::before, .zu-robot.aura-wait::before {
+  filter: drop-shadow(0 0 1px var(--aura-edge-wait)) drop-shadow(0 0 2px var(--aura-wait)) drop-shadow(0 0 4px var(--aura-wait)) drop-shadow(0 0 7px var(--aura-wait));
+}
+/* ロボットの光は小さめ（絵が小さいので） */
+.zu-robot.aura-work::before { filter: drop-shadow(0 0 1px var(--aura-edge-work)) drop-shadow(0 0 2px var(--aura-work)) drop-shadow(0 0 4px var(--aura-work)); }
+.zu-robot.aura-wait::before { filter: drop-shadow(0 0 1px var(--aura-edge-wait)) drop-shadow(0 0 2px var(--aura-wait)) drop-shadow(0 0 4px var(--aura-wait)); }
+
+/* ---- 状態の動き：新しい絵は使わず、今の絵を transform だけで動かす ----
+   動くのは絵の部品（.zu-chara・.zu-robot）だけ。足元の影・札・名前・状態の文字は動かない。
+   クラスは public/zu.js の MOTION・WORKER_MOTION の表から付く。動きを止める設定では動かさない（下の @media の中だけで動く）。 */
+.zu-chara.mo-rest { transform-origin: 50% 96%; }
+/* 「！」：キャラと別の部品。頭の上で小さく跳ねる。 */
+.zu-bang {
+  text-align: center; font-size: 15px; line-height: 1; color: #1b1300; background: var(--amber);
+  border: 2px solid #fff; border-radius: 6px; padding: 2px 0; box-shadow: 0 2px 0 rgba(0,0,0,.4); z-index: 2;
+}
+/* 休みの「Zzz」：文字で足す（絵には描き込まない）。 */
+.zu-zzz { font-size: 13px; line-height: 1; color: #cfc8ff; font-style: italic; letter-spacing: 1px; text-shadow: 0 0 2px #000, 0 0 2px #000; z-index: 2; }
+
+/* ---- 職業の選びメニュー（ボットを押すと出る小さな RPG の窓） ---- */
+.zu-bot.open { z-index: 10; }
+.zu-jobmenu[hidden] { display: none !important; }
+/* 職業が多いので、ふだんは3列（.c3）、とても細い全体図では2列（.c2）。見出しと「おまかせ」は横いっぱい。
+   大きさは public/zu.js の menuShape と同じ数（1つの欄 130 点）。2列も入らない全体図（280 など）では1列（.c1）。
+   入りきらないとき（細い画面の2列・文字が大きい設定など）は、メニューの中だけ縦にスクロールする。
+   中だけスクロールするとき（.scroll）は、スクロールバーの場所を先にとっておく（幅は menuShape で MENU_SCROLLBAR 18 点ぶん広げてある）。
+   だからスクロールバーが出ても1つの欄は 130 点より細くならず、長い名前が切れない。 */
+.zu-jobmenu {
+  box-sizing: border-box; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 16px; grid-auto-rows: 24px; gap: 2px;
+  padding: 6px; z-index: 10; cursor: default; overflow-y: auto; overscroll-behavior: contain;
+  background: linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 38%), linear-gradient(90deg, var(--win1, #6553b0), var(--win2, #3f3282));
+  border: 2px solid var(--edge, #e9e4ff); border-radius: 8px; box-shadow: 0 0 0 2px var(--edge2, #7a6bc0) inset, 0 4px 0 rgba(0,0,0,.45);
+}
+.zu-jobmenu.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.zu-jobmenu.c1 { grid-template-columns: minmax(0, 1fr); }
+.zu-jobmenu.scroll { scrollbar-gutter: stable; }
+.zu-jobmenu-title { grid-column: 1 / -1; font-size: 12px; line-height: 14px; color: var(--dim, #a49cc8); padding: 0 4px; }
+.zu-job[data-job=""] { grid-column: 1 / -1; }
+.zu-job {
+  font: inherit; font-size: 14px; line-height: 1.2; text-align: left; color: var(--text, #f4f1ff);
+  background: transparent; border: 0; border-radius: 4px; padding: 0 2px 0 16px; height: 24px; min-width: 0; position: relative; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.zu-job:hover { background: rgba(255,255,255,.14); }
+.zu-job:focus-visible { background: rgba(255,255,255,.22); outline: 2px solid var(--hi, #ffe9a8); outline-offset: -2px; }
+/* いま選んでいる職業：左に ✓ */
+.zu-job.now { color: var(--hi, #ffe9a8); }
+.zu-job.now::before { content: "✓"; position: absolute; left: 2px; top: 5px; font-size: 13px; }
+
+.zu-letters { font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", "Symbola", "Yu Gothic", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; font-size: 12px; color: var(--blue); text-align: right; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+/* 名前：ふち取りの白い文字 */
+.zu-name {
+  text-align: center; font-size: 13px; line-height: 14px; color: #fff; max-height: 28px; overflow: hidden;
+  overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 -1px 0 #000, 0 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000;
+  transition: color .2s, text-shadow .2s;
+}
+/* 押したボットの名前が光る */
+.zu-name.pick { color: #fff6c8; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 6px var(--amber), 0 0 12px var(--amber); }
+.zu-state { text-align: center; font-size: 12px; line-height: 14px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px #000; }
+.zu-state.s-working { color: var(--blue); }
+.zu-state.s-waiting { color: var(--amber); }
+
+/* ---- 作業員（ロボットか棺桶、横に名前と状態の文字）と PR（番号の札） ---- */
+.zu-worker { display: flex; align-items: center; gap: 3px; font-size: 12px; line-height: 1; color: #d9d4f3; white-space: nowrap; overflow: visible; }
+.zu-robot { flex: none; position: relative; margin: -2px 0 -2px -2px; }
+.zu-worker.w-idle .zu-robot { opacity: .8; }
+.zu-wtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.zu-wname { overflow: hidden; text-overflow: ellipsis; color: #ece8ff; }
+.zu-wstate { font-size: 12px; color: var(--faint); }
+.zu-worker.w-working .zu-wstate { color: var(--blue); }
+.zu-worker.w-waiting .zu-wstate { color: var(--amber); }
+.zu-worker.w-done .zu-wstate { color: var(--green); }
+.zu-worker.w-error .zu-wstate { color: var(--red); }
+/* ユーザー待ちの作業員の「！」：ロボットの頭の横に文字で */
+.zu-wbang {
+  position: absolute; left: 0; top: -4px; font-size: 12px; line-height: 1; padding: 1px 3px; color: #1b1300; background: var(--amber);
+  border: 1.5px solid #fff; border-radius: 4px; z-index: 2;
+}
+.zu-pr { font-size: 12px; line-height: 11px; text-align: center; color: #fff; border: 1.5px solid var(--faint); border-radius: 4px; background: rgba(12,10,20,.75); }
+.zu-pr.l-active { border-color: var(--blue); color: var(--blue); }
+.zu-pr.l-done { border-color: var(--green); color: var(--green); }
+.zu-pr.l-error { border-color: var(--red); color: var(--red); }
+.zu-more { font-size: 12px; line-height: 18px; color: var(--faint); }
+.zu-none { text-align: center; color: var(--dim, #a49cc8); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .zu-bang { animation: zu-hop 1.2s steps(2, end) infinite; }
+  @keyframes zu-hop { 50% { transform: translateY(-3px); } }
+  /* 作業中：小さく上下に揺れる（2点。steps でカクッと、ドット絵らしく） */
+  .zu-chara.mo-work, .zu-robot.mo-work { animation: zu-bob .9s steps(1, end) infinite; }
+  @keyframes zu-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  /* ユーザー待ち：ときどき（3.2 秒に1回）小さく跳ねる */
+  .zu-chara.mo-wait, .zu-robot.mo-wait { animation: zu-jump 3.2s steps(1, end) infinite; }
+  @keyframes zu-jump { 0%, 82%, 100% { transform: translateY(0); } 85% { transform: translateY(-3px); } 88% { transform: translateY(-5px); } 92% { transform: translateY(-3px); } 95% { transform: translateY(-1px); } }
+  /* 休み：ゆっくり息をするように少しふくらむ（足元を動かさない） */
+  .zu-chara.mo-rest { animation: zu-breathe 3.6s ease-in-out infinite; }
+  @keyframes zu-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.035); } }
+  /* オーラはゆっくり明るさが変わる（写しの opacity だけ） */
+  .zu-chara.aura-work::before, .zu-chara.aura-wait::before, .zu-robot.aura-work::before, .zu-robot.aura-wait::before { animation: zu-aura 2.4s ease-in-out infinite; }
+  @keyframes zu-aura { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+}
+/* 動きを止める設定のとき：光は消し、線は色のついた実線で、受け取る側の四角を出す（Regia と同じ）。 */
+@media (prefers-reduced-motion: reduce) {
+  .zu-line .dash, .zu-line .luce { animation: none; }
+  .zu-line .luce { display: none; }
+  .zu-line.moving .arco { opacity: 1; }
+  .zu-line.moving .capo { display: inline; }
+}

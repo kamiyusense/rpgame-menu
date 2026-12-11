@@ -1,0 +1,120 @@
+{
+  "manifestVersion": 2,
+  "id": "rpgame-menu",
+  "name": "RPGameMenu",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": "https://github.com/kamiyusense/rpgame-menu",
+  "description": "See your Orca bots and workers as an RPG party and answer their questions from a game menu. The optional phone view starts a local server only when you turn it on.",
+  "engines": {
+    "orca": ">=1.4.290"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "party",
+        "title": "RPGameMenu",
+        "icon": "star",
+        "entry": "public/shelf.html",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "show",
+        "title": "RPGameMenu: Show side panel / 右の棚を出す",
+        "when": "global"
+      },
+      {
+        "id": "screen",
+        "title": "RPGameMenu: Open big screen / 大きい画面を開く",
+        "when": "global"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "status",
+        "text": "RPG",
+        "icon": "star",
+        "tone": "neutral",
+        "tooltip": "RPGameMenu: Loading… / 読んでいる…",
+        "command": "show"
+      }
+    ],
+    "events": [
+      {
+        "on": "workspace.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "theme",
+        "title": "Color / 色",
+        "description": "Screen colors (skin) for the side panel and the big screen. / 画面の色（着せ替え）。右の棚と大きい画面に効く。",
+        "type": "string",
+        "default": "yozora",
+        "enum": [
+          "yozora",
+          "umi",
+          "mori",
+          "akagane",
+          "kami"
+        ],
+        "enumLabels": [
+          "Night / 夜空",
+          "🌊Sea / 🌊海",
+          "Forest / 森",
+          "Copper / 赤銅",
+          "Old paper / 古い紙"
+        ]
+      },
+      {
+        "key": "orcaCli",
+        "title": "orca command path (optional) / orca コマンドの場所（なくてよい）",
+        "description": "Leave empty to find the Orca CLI for your OS or use orca on PATH. / 空なら OS に合わせて Orca CLI を探し、見つからなければ PATH の orca を使います。",
+        "type": "string",
+        "default": "",
+        "maxLength": 400
+      },
+      {
+        "key": "queueBot",
+        "title": "Queue bot (optional) / キューを持つボット（なくてよい）",
+        "description": "The ID or name of the bot that holds your shared queue. Leave empty to show every bot's Items together. / みんなの仕事の列を持つボットの ID か名前。空なら、全部のボットの Item をまとめて出します。",
+        "type": "string",
+        "default": "",
+        "maxLength": 100
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "screen",
+        "title": "RPGameMenu",
+        "extensions": [
+          ".rpgparty"
+        ],
+        "entry": "public/screen.html",
+        "frame": "isolated"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "appearance:write"
+    }
+  ]
+}

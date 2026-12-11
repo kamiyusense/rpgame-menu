@@ -1,0 +1,255 @@
+{
+ "v": 1,
+ "small": {
+  "yusha": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "soryo": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "mahotsukai": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "elf": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "knight": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "magicsword": [
+   "idle",
+   "work",
+   "wait"
+  ],
+  "archer": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "thief": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "dragonknight": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "blackmage": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "whitemage": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "timemage": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "summoner": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "dragoon": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "sage": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "darkknight": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "alchemist": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "bard": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "berserker": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "blacksmith": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "dancer": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "demongirl": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "golem": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "king": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "merchant": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "necromancer": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "ninja": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "samurai": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "scholar": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "warrior": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "painter": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "werewolf": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ],
+  "orchestrist": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
+  ]
+ },
+ "card": [
+  "yusha",
+  "soryo",
+  "mahotsukai",
+  "elf",
+  "knight",
+  "sage",
+  "thief",
+  "ninja",
+  "blacksmith",
+  "alchemist",
+  "merchant",
+  "bard",
+  "summoner",
+  "scholar",
+  "golem",
+  "king",
+  "archer",
+  "berserker",
+  "blackmage",
+  "dancer",
+  "darkknight",
+  "demongirl",
+  "dragonknight",
+  "dragoon",
+  "magicsword",
+  "necromancer",
+  "samurai",
+  "timemage",
+  "warrior",
+  "whitemage",
+  "painter",
+  "werewolf",
+  "orchestrist"
+ ],
+ "stand": [
+  "yusha",
+  "soryo",
+  "mahotsukai",
+  "elf",
+  "knight",
+  "sage",
+  "thief",
+  "ninja",
+  "blacksmith",
+  "alchemist",
+  "merchant",
+  "bard",
+  "summoner",
+  "scholar",
+  "golem",
+  "king"
+ ]
+}

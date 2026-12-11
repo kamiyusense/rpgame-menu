@@ -1,0 +1,692 @@
+/* 右の棚と大きい画面（Orca の中の2画面）の見た目。
+   ウィンドウ：白い太めのふち＋内側にもう1本の色のふち、角は少し丸く、下に影。左が明るく右へ暗くなる横のグラデーション（黒までは落とさない）、上につや。
+   いちばん小さい字は 12px（これより下げない）。オーラと動きは zu.css のクラス（.zu-chara・.zu-robot・aura-*・mo-*）をそのまま使う。 */
+
+:root, body {
+  --bg: #0c0a14; --win1: #7a68c8; --winm: #5a4aa6; --win2: #43378c; --edge: #f3f0ff; --edge2: #7a6bc0;
+  --text: #f4f1ff; --label: #8fe3d0; --dim: #b9b1dc; --call: #ffb35c; --hi: #ffe9a8; --ok: #7be08a; --bad: #ff9a9a;
+  --amber: #ffc24a; --blue: #6cc8ff; --green: #7be08a; --red: #ff7a7a; --faint: #8a83b0;
+  --aura-work: var(--blue); --aura-wait: var(--amber); --aura-edge-work: rgba(108,200,255,.9); --aura-edge-wait: rgba(255,194,74,.9);
+  --hp: #7be08a; --mp: #6cc8ff;
+}
+[data-theme="umi"] { --bg: #020814; --win1: #5f97df; --winm: #2f5c9c; --win2: #143064; --edge: #eef6ff; --edge2: #6f9fdc; --label: #bff0ff; --dim: #c4d6ee; }
+[data-theme="mori"] { --bg: #08110c; --win1: #6aaa80; --winm: #4f8d66; --win2: #3a7352; --edge: #eef8e2; --edge2: #6fa57f; --label: #ffd98a; --dim: #c0d8c2; }
+[data-theme="akagane"] { --bg: #140a08; --win1: #c67a52; --winm: #a85d3a; --win2: #8a4628; --edge: #fff0e2; --edge2: #c07a4f; --label: #ffcf6b; --dim: #e6c3ae; }
+[data-theme="kami"] {
+  --bg: #e9e1cf; --win1: #fffdf6; --winm: #f6edd5; --win2: #e6d4a8; --edge: #3a2f22; --edge2: #9c8463; --text: #2b241b; --label: #2f7a6a; --dim: #6b5c48;
+  --call: #b85000; --hi: #c4462f; --ok: #2f7a3a; --bad: #b3261e; --hp: #2f9a4a; --mp: #1d72c0;
+  --aura-work: #0a8fe8; --aura-wait: #f07800; --aura-edge-work: #0060b0; --aura-edge-wait: #b85000;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+/* Mac：トラックパッドの横送りが、いちばん外の画面の「戻る・進む」やはね返りにならないようにする（中の横送りはそのまま）。 */
+html, body { overscroll-behavior-x: none; }
+body {
+  background: radial-gradient(ellipse at top, var(--winm), var(--bg) 70%) fixed, var(--bg);
+  color: var(--text);
+  /* 同梱の文字は無い（入れるかはユーザーが決める）。入っていればドット風 → 各 OS の等幅・角ばった文字
+     （Windows：MS Gothic・BIZ UDGothic・Consolas／Mac：Osaka-Mono・Monaco・Menlo／Linux：IPAGothic・TakaoGothic・VL Gothic・Noto Sans Mono CJK JP・DejaVu Sans Mono）
+     → 各 OS の標準の日本語の文字 → monospace の順。日本語の無い文字に当たっても、日本語の所だけ後ろの文字に落ちて豆腐にならない。 */
+  font-family: "DotGothic16", "PixelMplus12", "PixelMplus10", "k8x12", "Unifont",
+    "MS Gothic", "BIZ UDGothic", "Osaka-Mono", "IPAGothic", "TakaoGothic", "VL Gothic", "Noto Sans Mono CJK JP",
+    "Monaco", "Menlo", "Consolas", "DejaVu Sans Mono", "Liberation Mono", ui-monospace,
+    "Yu Gothic", "Meiryo", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", monospace;
+  font-size: 14px; line-height: 1.5;
+}
+html.plain body { font-family: system-ui, -apple-system, "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+small { font-size: 12px; }
+.dim { color: var(--dim); }
+.ok { color: var(--ok); }
+.warn { color: var(--hi); }
+.bad { color: var(--bad); }
+/* 前に読めた結果を出しているとき。いちばん小さい字は12より下げない。 */
+.stale { font-size: 13px; color: var(--hi); margin: 2px 0; overflow-wrap: anywhere; }
+.note { color: var(--hi); margin: 6px 0 0; }
+.call-text { color: var(--call); }
+h2, h3, h4, p { margin: 0; font-weight: normal; }
+h2 { font-size: 15px; color: var(--label); }
+h4 { font-size: 13px; color: var(--label); margin: 10px 0 4px; }
+
+/* ---- ウィンドウ ---- */
+.win {
+  position: relative;
+  background: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,0) 34%), linear-gradient(90deg, var(--win1) 0%, var(--winm) 55%, var(--win2) 100%);
+  border: 3px solid var(--edge); border-radius: 9px;
+  box-shadow: 0 0 0 2px var(--edge2) inset, 0 5px 0 rgba(0,0,0,.35);
+  padding: 8px 10px;
+}
+.wh { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.wh .tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.wt { color: var(--label); margin-bottom: 4px; }
+.tog { border: 2px solid var(--edge2); border-radius: 6px; padding: 0 6px; background: rgba(0,0,0,.18); min-height: 24px; }
+.tog[aria-pressed="true"] { border-color: var(--edge); color: var(--hi); background: rgba(255,255,255,.12); }
+.act { border: 2px solid var(--edge2); border-radius: 6px; padding: 3px 9px; background: rgba(0,0,0,.18); }
+.act:hover:not(:disabled), .tog:hover:not(:disabled), .opt:hover:not(:disabled) { border-color: var(--edge); }
+.act.hot { border-color: var(--call); color: var(--call); }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.acts.right { justify-content: flex-end; margin: 0 0 8px; }
+/* 「次回から確認を省略」のオン／オフは、送るボタンと同じ欄の右はし。 */
+.acts .quick-tog { margin-left: auto; }
+.quick-tog b { font-weight: normal; }
+.quick-tog[aria-pressed="true"] b { color: var(--ok); }
+.call { color: #1b1300; background: var(--amber); border: 2px solid #fff; border-radius: 6px; padding: 0 3px; font-size: 12px; font-weight: normal; line-height: 1.2; }
+
+/* ---- キャラ（zu.css の部品を使う） ---- */
+.ch { position: relative; display: inline-block; flex: none; }
+.ch .zu-chara { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; background-repeat: no-repeat; background-position: center bottom; background-size: 100% 100%; image-rendering: pixelated; }
+.ch::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -2px; height: 5px; border-radius: 50%; background: rgba(0,0,0,.35); z-index: -1; }
+.ch-xs { width: 30px; height: 30px; } .ch-s { width: 40px; height: 40px; } .ch-m { width: 56px; height: 56px; } .ch-l { width: 72px; height: 72px; } .ch-xl { width: 120px; height: 120px; }
+.ch .call { position: absolute; top: -6px; right: -8px; z-index: 3; }
+.ch .zzz { position: absolute; top: -4px; left: -4px; font-size: 12px; color: #cfc8ff; font-style: italic; text-shadow: 0 0 2px #000; font-weight: normal; }
+.zu-robot { position: relative; display: inline-block; width: 22px; height: 22px; background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; vertical-align: bottom; }
+.robots { display: flex; gap: 2px; align-items: flex-end; flex-wrap: wrap; }
+.robots.tiny .zu-robot { width: 16px; height: 16px; }
+.robots .more { font-size: 12px; color: var(--dim); }
+
+/* ---- 元のアイコン（名前の左に小さく） ---- */
+.ico { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.3); border: 1px solid var(--edge2); font-size: 12px; line-height: 1; overflow: hidden; flex: none; margin-right: 3px; vertical-align: middle; }
+.ico img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- 数の棒（残りで減る。読めないときは「？」で棒は空） ---- */
+.gl { color: var(--label); font-size: 12px; min-width: 2em; }
+.gl.hp { color: var(--hp); } .gl.mp { color: var(--mp); }
+.bar { display: inline-block; flex: 1; min-width: 40px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35); vertical-align: middle; overflow: hidden; }
+.bar b { display: block; height: 100%; width: 0; background: var(--hp); }
+.bar.mp b { background: var(--mp); }
+.bar.unknown { border-style: dashed; }
+.gv { font-size: 12px; color: var(--dim); min-width: 4em; text-align: right; }
+.st-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.gauges { display: grid; gap: 3px; }
+.mate, .all > .jwrap > .card { position: relative; }
+.card-open { position: absolute; z-index: 1; inset: 0; border-radius: inherit; }
+/* 作業員の title にカーソルを当てられるよう、カードを開くボタンより手前に置く。 */
+.mate .robots .zu-robot, .all .robots .zu-robot { z-index: 2; }
+.lv { color: var(--label); font-size: 12px; }
+
+/* ================= 右の棚 ================= */
+.shelf { display: flex; flex-direction: column; gap: 8px; padding: 8px; height: 100vh; }
+.shelf > * { flex: none; }
+.shelf > .party { flex: 1 1 auto; min-height: 170px; display: flex; flex-direction: column; }
+.count { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 6px 10px; }
+.cnt.hot { color: var(--call); }
+.count .cnt:last-child { margin-left: auto; }
+.party-body { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+.rows { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.shelf.wide .rows { grid-template-columns: 1fr 1fr; }
+.mate { display: flex; gap: 8px; align-items: flex-start; padding: 4px; border-radius: 6px; border: 2px solid transparent; width: 100%; }
+.mate:hover { border-color: var(--edge2); }
+.mate.waiting { border-color: var(--call); }
+.who { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.nm { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.nm b { font-weight: normal; text-shadow: 1px 1px 0 rgba(0,0,0,.6); }
+[data-theme="kami"] .nm b { text-shadow: none; }
+.nm small { color: var(--dim); }
+.nm .lv { margin-left: auto; }
+.line { font-size: 12px; overflow-wrap: anywhere; }
+
+.pin { position: relative; display: flex; align-items: flex-end; gap: 4px; border-radius: 6px; border: 2px solid transparent; padding: 2px; }
+.pin:hover, .pin:focus-visible { border-color: var(--edge2); }
+.pin.mid, .pin.small { flex-direction: column; align-items: center; gap: 0; }
+.pin-n { font-size: 12px; white-space: nowrap; }
+.pin.small { opacity: .72; }
+.pin.mid .robots { justify-content: center; }
+/* ミニカード（見るだけ。ボタンなし）：乗せた・選んだときだけ出る */
+.mini { display: none; position: absolute; z-index: 20; left: 0; top: 100%; width: 220px; padding: 6px 8px; border: 2px solid var(--edge); border-radius: 8px; background: linear-gradient(90deg, var(--win1), var(--win2)); box-shadow: 0 4px 0 rgba(0,0,0,.4); flex-direction: column; gap: 2px; text-align: left; }
+.mini .gl, .mini .gv { display: inline-block; }
+/* HP の横の小さい字（5時間の枠・メーカー共通）。字は12。 */
+.hp-note { font-size: 12px; color: var(--dim); line-height: 1.3; }
+.st-row.hp-sub { margin-top: -2px; }
+.pin:hover .mini, .pin:focus-visible .mini { display: flex; }
+.pin.edge-r .mini { left: auto; right: 0; }
+.pin.edge-b .mini { top: auto; bottom: 100%; }
+
+/* キャラの左の小さいアイコン2つ（たて）。1つ目＝クエストボードへ、2つ目＝おすすめ。字は12。 */
+.jwrap { display: flex; align-items: flex-start; gap: 3px; min-width: 0; }
+.jwrap > button:not(.jump) { flex: 1 1 auto; min-width: 0; }
+.jumps { display: flex; flex-direction: column; gap: 2px; flex: none; padding-top: 4px; }
+.jump { width: 20px; height: 20px; display: grid; place-items: center; font-size: 12px; line-height: 1; text-align: center; border: 1px solid var(--edge2); border-radius: 4px; background: rgba(0,0,0,.25); }
+.jump:hover, .jump:focus-visible { border-color: var(--edge); background: rgba(255,255,255,.14); }
+.jump.hot { border-color: var(--call); }
+.mates-list > .jwrap { align-items: center; }
+.mates-list > .jwrap .jumps { padding-top: 0; }
+.all > .jwrap > .card { height: 100%; }
+
+/* メニュー */
+.menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(10em, 1fr)); gap: 2px 8px; }
+.menu.m-side { grid-template-columns: 1fr; }
+.mi { padding: 2px 4px; border-radius: 4px; display: flex; align-items: center; gap: 4px; }
+.mi[aria-current="page"], .mi.on { color: var(--hi); }
+.mi:hover { background: rgba(255,255,255,.08); }
+
+/* ひとこと窓 */
+.hito .q { margin: 2px 0 6px; overflow-wrap: anywhere; }
+.hito .pager { margin-left: auto; display: flex; gap: 4px; align-items: center; font-size: 12px; }
+.opts { display: flex; flex-direction: column; gap: 4px; }
+.opt { border: 2px solid var(--edge2); border-radius: 6px; padding: 3px 8px; background: rgba(0,0,0,.16); min-height: 30px; }
+.opt[aria-pressed="true"] { border-color: var(--hi); color: var(--hi); }
+.opt small { color: var(--dim); margin-left: 4px; }
+/* 書いている間の選択肢の見出し（▶ なし・押せない） */
+.opt-head { border: 2px dashed var(--edge2); border-radius: 6px; padding: 3px 8px; min-height: 30px; margin: 0; color: var(--dim); overflow-wrap: anywhere; }
+.opt-note { font-size: 12px; margin: 0; }
+.hito > .act { margin-top: 6px; }
+/* 答えの送り先。持ち主でないボットへ送るときは、はっきり分かる色と枠。 */
+.dest { display: flex; flex-direction: column; gap: 2px; }
+.dest-pick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dest-pick label { color: var(--label); }
+.dest-pick select { font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 4px; max-width: 100%; }
+[data-theme="kami"] .dest-pick select { background: rgba(255,255,255,.7); }
+.dest-pick select option { color: #111; background: #fff; }
+.dest-now { overflow-wrap: anywhere; }
+.dest-now b { font-weight: normal; color: var(--hi); }
+.dest-now.other { border: 2px dashed var(--call); border-radius: 6px; padding: 2px 6px; color: var(--call); }
+.dest-now.other small { color: var(--call); }
+
+/* ================= 大きい画面 ================= */
+.screen { display: grid; grid-template-columns: minmax(0, 1fr) 220px; grid-template-rows: 1fr auto; gap: 8px; padding: 10px; min-height: 100vh; }
+.screen.folded { grid-template-columns: minmax(0, 1fr) auto; }
+.screen > .big { grid-column: 1; grid-row: 1; min-height: 0; overflow: auto; }
+#side { grid-column: 2; grid-row: 1 / span 2; }
+#place { grid-column: 1; grid-row: 2; }
+.side { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 10px; max-height: calc(100vh - 20px); }
+/* なかまの小窓：全員を並べ、小窓の中だけ縦にスクロール。メニューと数の窓はいつも見える。 */
+.side > .mates { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; }
+.side > .menu, .side > .nums { flex: none; }
+.mates-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.side.closed { align-items: flex-end; }
+.mates .mi { width: 100%; }
+.mates .mi .call { margin-left: auto; }
+/* 短い名前（頭の5文字）に「…」。マウスを合わせたとき・キーボードで選んだときは全部の名前（折り返す）。
+   短い名前を隠すのは、すぐ後ろに全部の名前（.nm-full）がある子（名前が切れている子）だけ。収まる子は全部の名前を持たないので、隠すと名前が消える。 */
+.nm-s { min-width: 0; }
+.nm-full { display: none; }
+.mates .mi:hover .nm-short:has(+ .nm-full), .mates .mi:focus-visible .nm-short:has(+ .nm-full) { display: none; }
+.mates .mi:hover .nm-full, .mates .mi:focus-visible .nm-full { display: inline; overflow-wrap: anywhere; word-break: break-all; }
+.nums p { font-size: 13px; }
+.nums .tog { margin-top: 6px; }
+.place { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+.all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 8px; } /* せまい幅でもカードが窓の外に出ない */
+.card { display: flex; gap: 10px; align-items: flex-start; padding: 6px; border: 2px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(0,0,0,.08); width: 100%; }
+.card.waiting { border-color: var(--call); }
+.card:hover { border-color: var(--edge); }
+.errand { font-size: 13px; overflow-wrap: anywhere; }
+
+/* キャラを切り替えても、絵・部隊・ボタンの縦の位置を動かさない。
+   上そろえ（flex-start）にし、右の字の欄（.st-main）の高さを絵の枠（220x210 の 210）に固定する。
+   「いま」の字が長いときは、その行の中だけで縦にスクロールする（字の量で上の段の高さが変わらない）。 */
+.status .st-top { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.st-main { flex: 1; min-width: min(240px, 100%); display: flex; flex-direction: column; gap: 4px; }
+.status .st-main { height: 210px; overflow-y: auto; }
+.status .st-main > * { flex: none; }
+.status .st-main > .st-now { flex: 1 1 auto; min-height: 2.6em; overflow-y: auto; align-content: flex-start; }
+.st-main h3 { font-size: 18px; }
+.squad { display: flex; gap: 12px; flex-wrap: wrap; }
+.unit { display: flex; flex-direction: column; align-items: center; max-width: 110px; text-align: center; }
+.unit .zu-robot { width: 36px; height: 36px; }
+.ask { margin-top: 10px; border: 2px solid var(--call); border-radius: 6px; padding: 4px 8px; }
+
+.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 620px) { .cols { grid-template-columns: 1fr 1fr; } }
+.col { border: 2px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px; min-height: 120px; background: rgba(0,0,0,.08); }
+.qcard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 6px; border: 2px solid var(--edge2); border-radius: 6px; margin-bottom: 6px; }
+.qcard.waiting { border-color: var(--call); }
+.qcard .zu-robot { width: 32px; height: 32px; }
+/* 長い字（長い英語・ファイルの名前・空白のない字）でも、列・カード・行・ミニカードの幅から出さない。
+   どこでも折り返す（overflow-wrap: anywhere）。flex の子は縮められるように min-width: 0。字は12以上のまま。 */
+.col, .qcard, .qcard > *, .squad .unit, .squad .unit > *, .tnode, .tnode > *, .mate .who, .mate .line, .card .errand, .card .who, .mini .line, .status .st-row, .status .st-row > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+/* ミニカード（.mini）は共通の幅の決まりから外す（駒の幅 約78px に縮んで下が切れていた）。
+   もとの 220px。置き場所は shelf.js の cardFor が右の棚の見える所に収める。中の字は折り返す。 */
+.mini { overflow-wrap: anywhere; }
+/* せまい幅の「ぜんいん」のカードも窓の幅の中で縮む（flex の子は min-width: 0）。 */
+.all .card { min-width: 0; flex-wrap: wrap; }
+/* 字の列が 170px より狭くなるときは、字を絵の下に回す（LV が1字ずつ縦にならない・MP が外に出ない）。 */
+.all .card > .who { flex: 1 1 170px; }
+.stats { display: grid; gap: 3px; }
+.st-row.st-gauge { display: grid; gap: 2px; width: min(420px, 100%); }
+@media (max-width: 480px) {
+  .big:has(#page .all) { padding-inline: 4px; }
+  .all > .jwrap > .card { padding-inline: 2px; }
+  .all .card > .ch { max-width: 100%; }
+  .status .st-top > .ch { max-width: 100%; }
+  /* 狭い幅で字の欄が絵の下に回るときは 210px 固定を解く（HP/MP が上に隠れない）。 */
+  .status .st-main { height: auto; }
+  /* せまい幅でカードが縮むとき、札も縮んだ幅に合わせて絵の上の角に収める。 */
+  .status .st-top > .ch.card .call { top: 3.8%; right: 9.2%; }
+  .status .st-top > .ch.card .zzz { top: 3.8%; left: 10.2%; }
+}
+/* 行・ぜんいん・ステータスの HP・MP。正確な数が入らないときは下の1行へ。 */
+.gbox { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1px 4px; min-width: 0; cursor: help; border-radius: 4px; }
+.mate .gbox, .all .gbox { position: relative; z-index: 2; }
+.mate .gbox:is(:hover, :focus-visible), .all .gbox:is(:hover, :focus-visible) { z-index: 4; }
+.gbox .bar { position: relative; height: 16px; min-width: 0; border-radius: 4px; background: rgba(0,0,0,.45); border-color: rgba(255,255,255,.4); }
+.gvalue, .gpct { position: absolute; top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; color: #fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill; }
+.gvalue, .gpct, .gexact { font: 700 12px/14px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.gpct, .gexact { display: none; }
+.gbox.compact .gvalue { visibility: hidden; }
+.gbox.compact .gpct, .gbox.compact .gexact { display: block; }
+.gexact { grid-column: 1 / -1; text-align: center; white-space: nowrap; overflow-x: auto; font-weight: 400; }
+.gbox:focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
+.gtip { display: none; position: fixed; z-index: 30; width: max-content; padding: 4px 8px; border: 2px solid var(--edge); border-radius: 6px; background: linear-gradient(90deg, var(--win1), var(--win2)); box-shadow: 0 3px 0 rgba(0,0,0,.4); font-size: 13px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; pointer-events: none; }
+.gtip > span { display: block; }
+.gbox:hover .gtip, .gbox:focus-visible .gtip { display: block; }
+/* クエストボードのカードの題は3行まで（切れたら…。全部はカードの title で読める）。 */
+.qcard .qt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.qcard { max-width: 100%; box-sizing: border-box; }
+/* 全体図（縦長）の節：せまい幅では中で折り返す（名前が1字ずつ縦にならない・札が節の外へ出ない）。長い一行は3行まで（全部は title）。 */
+.tnode { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; text-align: left; }
+.tnode > b { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tnode .tline, .tnode .wname { flex: 1 1 10em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.pr { color: var(--label); }
+
+.zu-host { min-height: 300px; }
+/* 縦長のつながり図（7体以上）：入れ子の木。親から子へ、縦の線＋横の折れ線でつなぐ。
+   線の色と種類は子の状態：作業中＝青の実線、ユーザー待ち＝オレンジの点線、終わった＝緑、失敗＝赤、静か＝うすい線。 */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 14px; padding-left: 14px; }
+.tree li { position: relative; padding: 2px 0; --ln: var(--faint); --ls: solid; }
+.tree ul > li::before { content: ''; position: absolute; left: -14px; top: 0; bottom: 0; border-left: 2px var(--ls) var(--ln); }
+.tree ul > li:last-child::before { bottom: auto; height: 16px; }
+.tree ul > li::after { content: ''; position: absolute; left: -14px; top: 16px; width: 12px; border-top: 2px var(--ls) var(--ln); }
+.tree li.k-working, .tree li.k-active { --ln: var(--blue); }
+.tree li.k-waiting { --ln: var(--amber); --ls: dashed; }
+.tree li.k-done { --ln: var(--green); }
+.tree li.k-error { --ln: var(--red); }
+.tree li.k-pr { --ln: var(--blue); --ls: dotted; }
+.tnode { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; }
+.tnode small { color: var(--dim); }
+.tnode.pr { font-size: 13px; }
+/* 縦長の全体図の「あなた」。名前は12字でもはみ出さない（切れたら…。title で全部）。 */
+.tnode.you { max-width: 100%; min-width: 0; }
+.tnode.you .nm { display: inline-block; max-width: 13em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tnode.you small.you-call { color: var(--call); font-weight: bold; }
+
+.decide, .log { display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+.talkwin { border: 3px solid var(--edge); border-radius: 8px; padding: 8px 10px; background: rgba(0,0,0,.22); }
+.talkwin .q { font-size: 16px; margin-top: 4px; }
+/* きめること の AI 説明文。切らずに全文を出し、長いときは箱の中だけ縦にスクロール（選択肢・ボタンは押せる位置のまま）。 */
+.ctx { color: var(--dim); font-size: 13px; margin-top: 6px; max-height: min(32vh, 240px); overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; padding: 6px 8px; border: 1px solid var(--edge2); border-radius: 6px; background: rgba(0,0,0,.18); scrollbar-gutter: stable; overscroll-behavior: contain; }
+[data-theme="kami"] .ctx { background: rgba(255,255,255,.45); }
+textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 6px; width: 100%; resize: vertical; }
+[data-theme="kami"] textarea { background: rgba(255,255,255,.7); }
+.lbl { color: var(--label); }
+.say { margin: 3px 0; overflow-wrap: anywhere; }
+.say b { color: var(--label); font-weight: normal; margin-right: 4px; }
+.say.you b { color: var(--hi); }
+.say.tool { color: var(--dim); font-size: 12px; }
+
+.settings .set { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.settings .set .gl { min-width: 10em; }
+.settings input { font: inherit; width: 9em; color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 6px; }
+.jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px; margin-bottom: 8px; }
+.job { display: flex; align-items: center; gap: 4px; border: 2px solid var(--edge2); border-radius: 6px; padding: 2px 4px; }
+.job[aria-pressed="true"] { border-color: var(--hi); color: var(--hi); }
+.job .zu-chara { position: relative; display: inline-block; width: 28px; height: 28px; background-size: 100% 100%; image-rendering: pixelated; }
+/* 大きい立ち絵（public/art/）。職業を選ぶ画面は絵を上・名前を下に大きく。ドット絵ではないので、なめらかに縮める。 */
+.job:has(.art) { flex-direction: column; justify-content: flex-end; padding: 4px; }
+.job .zu-chara.art { width: 72px; height: 72px; }
+.ch-xl.art { width: 168px; height: 168px; }
+.ch-xl.art .call { top: 10px; right: 12px; } .ch-xl.art .zzz { top: 10px; left: 12px; }
+/* 大きい絵の「カード」（見本のカードを金のふちごとそのまま）。ぜんいん・ステータス・職業を選ぶ画面。形を変えずに入れる（contain）。 */
+.ch-l.card { width: 104px; height: 100px; }
+.ch-xl.card { width: 220px; height: 210px; }
+/* カードの金の枠をなくした（絵は角の丸い暗い四角）。札が絵の外にはみ出さないよう、絵の内側の上の角に入れる。
+   細いカード（学者）でも絵の中に入り、角の透明な所にも顔のあたりにもかからない数字。 */
+.ch-l.card .call { top: 3px; right: 9px; } .ch-l.card .zzz { top: 3px; left: 11px; }
+.ch-xl.card .call { top: 8px; right: 20px; } .ch-xl.card .zzz { top: 8px; left: 22px; }
+/* せまい幅でカード枠が横に縮むときも縦横比を保ち、絵の上端が下がって札がはみ出すのを防ぐ（広い幅は 104×100・220×210 のまま）。 */
+/* 右の列を開いた極小幅では、札と顔が重ならない大きさを保つ。収まらない分は既存の .big 内でスクロールする。 */
+.all .card > .ch.card { min-width: 104px; max-width: 100%; height: auto; aspect-ratio: 104 / 100; }
+.status .st-top > .ch.card { min-width: 126px; max-width: 100%; height: auto; aspect-ratio: 220 / 210; }
+.ch.card .zu-chara, .ch.card .zu-chara.aura-work::before, .ch.card .zu-chara.aura-wait::before, .ch.card .zu-chara.aura-work::after, .ch.card .zu-chara.aura-wait::after,
+.job .zu-chara.card { background-size: contain; background-position: center; }
+.ch.card .zu-chara.aura-work, .ch.card .zu-chara.aura-wait { background-size: 0 0; }
+/* 全体図の名札の「！2 あなた待ち」は、zu.css の字の色（琥珀）と .call の札の色（琥珀）が重なって字が見えなかった。札の上の字は暗い色にする。 */
+.zu-plate-sub.call { color: #1b1300; }
+/* 「あなた」の見た目は選ぶ箱（絵の一覧はやめた）。送り先の選び欄と同じ形。字は12以上・はみ出さない。 */
+#youlook { font: inherit; font-size: max(12px, 1em); color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 4px; max-width: 100%; min-width: 0; }
+[data-theme="kami"] #youlook { background: rgba(255,255,255,.7); }
+#youlook option { color: #111; background: #fff; }
+/* 言葉の選ぶ箱（#langpick）も「あなたの見た目」と同じ形。字は12以上・はみ出さない。 */
+#langpick { font: inherit; font-size: max(12px, 1em); color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 4px; max-width: 100%; min-width: 0; }
+[data-theme="kami"] #langpick { background: rgba(255,255,255,.7); }
+#langpick option { color: #111; background: #fff; }
+/* 見た目を覚えられなかったときの知らせ（字は12・折り返してはみ出さない）。 */
+.look-fail { font-size: 12px; flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.ch.art .zu-chara, .zu-chara.art, .ch.art .zu-chara::before, .ch.art .zu-chara::after, .zu-chara.art::before, .zu-chara.art::after { image-rendering: auto; }
+
+.modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.45); z-index: 50; }
+.modal .win { max-width: 420px; }
+.modal p { margin-bottom: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .zu-chara, .zu-robot { animation: none !important; } }
+.mates .ch .call { display: none; }
+
+/* ================= 右の棚の地図（4つの形） =================
+   置き場所は data-px・data-py・data-ph（画面の側で CSSOM から当てる。style 属性は使わない）。大きさは public/party-map.js の GEOM と同じ。
+   いちばん小さい字は12。動きが苦手な設定では、点線の流れもキャラの動きも止める。 */
+.map-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: -2px 0 6px; font-size: 12px; }
+.map-tools .tog { font-size: 12px; min-height: 22px; }
+.swap-note { font-size: 12px; margin: 0 0 4px; }
+.map2 { position: relative; }
+.mlines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.ln { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln.quiet { stroke: var(--dim); stroke-width: 2; stroke-dasharray: 2 6; opacity: .45; }
+.ln.work { stroke: var(--aura-work); stroke-width: 2.5; stroke-dasharray: 3 6; animation: mflow 1.2s linear infinite; }
+.ln.wait { stroke: var(--aura-wait); stroke-width: 3; stroke-dasharray: 4 5; animation: mflow .8s linear infinite reverse; }
+.ln.done { stroke: var(--ok); stroke-width: 2; opacity: .5; }
+.ln.err { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 2 3; }
+@keyframes mflow { to { stroke-dashoffset: -18; } }
+@media (prefers-reduced-motion: reduce) { .ln { animation: none !important; } }
+.map2 > .mu, .map2 > .mw, .map2 > .msolo, .map2 > .mc, .map2 > .myou, .map2 > .mq, .map2 > .mline-hit, .map2 > .msec, .map2 > .mlodge { position: absolute; }
+.mu.m-bot { width: 78px; height: 74px; }
+.mu.m-quiet { width: 66px; height: 76px; }
+.mu .jwrap { position: relative; display: block; width: 100%; height: 100%; }
+.mu .jumps { position: absolute; left: 0; top: 0; z-index: 2; padding: 0; }
+.mu .pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0 0 0 10px; border: 0; border-radius: 6px; }
+.mu .pin:hover, .mu .pin:focus-visible { background: rgba(255,255,255,.08); }
+.mu .pin[aria-pressed="true"] { outline: 2px dashed var(--hi); outline-offset: 1px; }
+/* 静かな子を見やすく。駒の枠（66×76）と並びはそのまま、キャラを 30→40px に（くっきり拡大のまま）。
+   左の札（幅20）とかぶらないよう、キャラは右へ 2px（左はし 20〜60）。名前・状態の字はキャラの下（44〜74）。
+   透け具合は、キャラ・名前・状態の字とも 0.85（前は 0.58、中央の地図では 0.47）。動いている子（1.0・オーラ）と分かるよう、キャラの色は少し落とす。 */
+.mu.m-quiet .ch { margin: 2px 0 0 4px; }
+.mu.m-quiet .ch-xs { width: 40px; height: 40px; }
+.mu.m-quiet .pin.small { opacity: .85; }
+.mu.m-quiet .ch .zu-chara { filter: saturate(.75); }
+.mu.m-quiet .jumps { opacity: .8; }
+.mu.m-quiet .ch .zzz { left: auto; right: -6px; top: -2px; }
+.mu .pin-n { margin-top: 2px; }
+.mu .pin-n, .mw .nm, .myou .nm, .mq .nm { display: block; font-size: 12px; line-height: 15px; max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
+[data-theme="kami"] .mu .pin-n, [data-theme="kami"] .mw .nm, [data-theme="kami"] .myou .nm, [data-theme="kami"] .mq .nm { text-shadow: none; }
+.mu.m-quiet .pin-n { max-width: 56px; }
+.pin-s { display: block; font-size: 12px; line-height: 15px; white-space: nowrap; max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+.s-wait { color: var(--call); } .s-work { color: var(--aura-work); } .s-done { color: var(--ok); } .s-err { color: var(--bad); } .s-quiet { color: var(--dim); }
+.mw { width: 52px; height: 60px; display: flex; flex-direction: column; align-items: center; }
+.mw .zu-robot { width: 28px; height: 28px; }
+.mw .nm { max-width: 52px; }
+.mw .pin-s { max-width: 52px; }
+.mc { width: 52px; display: flex; flex-direction: column; align-items: center; }
+.mc .chest { display: block; }
+.mc.done { opacity: .6; }
+.myou { width: 60px; display: flex; flex-direction: column; align-items: center; }
+.myou .pin-s { max-width: 90px; }
+.mq { width: 120px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mq .board { display: block; }
+.mq .nm { max-width: 118px; }
+.mq .pin-s { max-width: 118px; }
+.msec { font-size: 12px; line-height: 18px; color: var(--dim); white-space: nowrap; margin: 0; }
+.msec.w { color: var(--aura-work); }
+.msec.wait { color: var(--call); }
+/* 中央の地図では上段の絵に同じ高さを取り、名前の位置をそろえる。 */
+.map-tree > .mq .board { margin-top: 10px; }
+.map-tree .m-bot .pin { padding-left: 0; }
+.map-tree .mw, .map-tree .mc { width: 42px; }
+.map-tree .mw .zu-robot { margin: 0; }
+.map-tree .mw .nm, .map-tree .mw .pin-s, .map-tree .mc .pin-s { max-width: 100%; }
+.map-tree .msec { max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+/* ボットなしの作業員（状態の段に置く）。ロボット＋作業机の名前＋状態。押すと端末タブを開く。 */
+.msolo { width: 66px; height: 64px; }
+.msolo .pin { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 0 0; border: 0; border-radius: 6px; }
+.msolo .pin:hover, .msolo .pin:focus-visible { background: rgba(255,255,255,.08); }
+.msolo .solo-ico { position: relative; display: inline-block; width: 28px; height: 28px; flex: none; }
+.msolo .solo-ico .zu-robot { width: 28px; height: 28px; }
+.msolo .solo-ico .call { position: absolute; top: -4px; right: -8px; z-index: 3; }
+.msolo .pin-n { display: block; font-size: 12px; line-height: 15px; max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
+[data-theme="kami"] .msolo .pin-n { text-shadow: none; }
+.msolo .pin-s { max-width: 66px; }
+/* 地図の「あなた」「みんなのキュー」（と間の橙の線）が橙のとき押せるボタン。 */
+.myou.warp, .mq.warp { cursor: pointer; border-radius: 6px; padding: 0; }
+.myou.warp:hover, .myou.warp:focus-visible, .mq.warp:hover, .mq.warp:focus-visible { background: rgba(255,194,74,.14); }
+.mline-hit { height: 28px; cursor: pointer; border-radius: 6px; }
+.mline-hit:hover, .mline-hit:focus-visible { background: rgba(255,194,74,.12); }
+/* 「まとめる」のとき、きめること に並べる作業員の許可待ちカード。 */
+.solo-decide { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.solo-card { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 8px; border: 2px solid var(--call); border-radius: 8px; background: rgba(0,0,0,.18); }
+.solo-card .zu-robot { width: 28px; height: 28px; flex: none; }
+.solo-card .solo-info { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.solo-card .act { margin-left: auto; }
+/* 中央の地図の作業員の詰所。人数で大きさは変えない。字は12以上。 */
+.mlodge { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden; padding: 6px 4px; border: 2px solid var(--edge); border-radius: 8px; background: rgba(0,0,0,.28); font-size: 12px; line-height: 15px; text-align: center; }
+.mlodge-t { display: block; max-width: 100%; font-size: 12px; font-weight: bold; line-height: 15px; white-space: normal; overflow-wrap: anywhere; }
+.mlodge-n { display: block; font-size: 18px; line-height: 22px; }
+.mlodge-faces { display: flex; gap: 4px; justify-content: center; min-height: 28px; }
+.mlodge-faces .zu-robot { width: 28px; height: 28px; }
+.mlodge-rest { display: block; min-height: 15px; font-size: 12px; line-height: 15px; }
+.mlodge-meta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 100%; font-size: 12px; line-height: 15px; }
+.mlodge-meta span { white-space: nowrap; }
+/* 大きい画面の全体図。仕事の場所ごとの部屋。 */
+.office { display: flex; flex-direction: column; gap: 8px; }
+.office-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.office-bar .tog { font-size: 12px; }
+.office-counts { font-size: 12px; }
+.office-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; gap: 8px; }
+/* 詰所が縦に長くても隣の箱を中身の高さに切り詰め、あいた場所にほかのボットの箱も並べる。 */
+.office-rooms.office-split { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.office-rooms.office-split > .office-room { flex: 1 1 240px; min-width: 0; }
+.office-others { flex: 2 1 260px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; gap: 8px; }
+.office-room { border: 2px solid var(--edge); border-radius: 8px; padding: 6px; min-width: 0; }
+.office-room.hl { border-color: var(--hi); box-shadow: 0 0 0 2px var(--hi); }
+.office-room header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.office-room header b, .office-room header small { display: block; font-size: 12px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.office-zone { margin-top: 4px; }
+.office-zl { margin: 0 0 2px; font-size: 12px; line-height: 15px; }
+.office-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.office-p { width: 72px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; border: 0; background: transparent; font-size: 12px; line-height: 15px; }
+.office-p .nm, .office-p .eng { display: block; max-width: 72px; font-size: 12px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.office-p.rest { opacity: .72; }
+.office-p .zu-robot { width: 28px; height: 28px; }
+
+/* スマホ閲覧ページ（360〜430px）と設定画面のスマホ欄 */
+.phone-set { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line, rgba(255,255,255,.25)); }
+.phone-url-row { flex-wrap: wrap; gap: 6px; }
+.phone-url { display: inline-block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all; padding: 3px 6px; border: 1px solid var(--line, rgba(255,255,255,.25)); border-radius: 4px; font-size: 12px; }
+.phone-guide { line-height: 1.5; margin-top: 4px; }
+.phone-page { margin: 0; padding: 6px; overflow-x: hidden; box-sizing: border-box; }
+/* 下に固定したタブの分だけ、本文の下を空ける（タブの裏に隠れない。名前が2行に折れた言葉のぶんも見込む）。ノッチ・ホームバーのある機種は、その分も空ける。 */
+.phone-page { padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(88px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); }
+.phone-shell { display: flex; flex-direction: column; gap: 8px; max-width: 100%; min-width: 0; }
+.phone-head { padding: 8px; }
+.phone-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.phone-title { margin: 0; font-size: 15px; line-height: 1.2; }
+.phone-ro { font-size: 12px; padding: 2px 6px; border: 1px solid var(--line, rgba(255,255,255,.35)); border-radius: 4px; opacity: .85; }
+.phone-counts { margin-bottom: 6px; }
+/* スマホのタブは下に固定した4つ（マップ・きめること・パーティ・ほか）。幅360pxでも1つ80px以上・高さ52pxで、親指で押しやすく。
+   残りのページ（隊列・ステータス・クエスト・ギルド・会話ログ）は「ほか」を押すと、タブのすぐ上に出る。 */
+.phone-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(90deg, var(--win1) 0%, var(--winm) 55%, var(--win2) 100%);
+  border-top: 3px solid var(--edge); box-shadow: 0 -4px 0 rgba(0,0,0,.3);
+}
+.phone-tabs:empty { display: none; }
+.phone-tab {
+  position: relative; min-width: 0; min-height: 52px; padding: 4px 0; /* 左右の余白は 0：細いスマホでも「きめること」が1行に入る */
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 13px; line-height: 1.25; text-align: center; overflow: hidden; touch-action: manipulation;
+}
+.phone-tab > span, .phone-tab > small { display: block; max-width: 100%; overflow: hidden; }
+/* 長い名前は「…」で切らず、2行に折る。折るのは phone.js の tabName が入れた区切りだけ（言葉の途中で折らない）。それでも入らないときだけ、はみ出さないように途中で折る。 */
+.phone-tab > span { line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; hyphens: manual; }
+.phone-tab > small { font-size: 12px; color: var(--dim); text-overflow: ellipsis; white-space: nowrap; }
+.phone-tab[aria-pressed="true"] { border-width: 3px; }
+/* 幅360px未満の細いスマホ：押した形の内側は68pxほど。13pxだと、1字が14pxになる書体で「きめること」が入らない。 */
+@media (max-width: 359.98px) { .phone-tab { font-size: 12px; } }
+/* 返事待ちの数は右上。名前に重ならないよう、数があるタブは名前を下に寄せる。 */
+.phone-tab.has-badge { justify-content: flex-end; padding-top: 20px; padding-bottom: 5px; }
+.phone-badge {
+  position: absolute; top: 2px; right: 3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  background: var(--call); color: #1c1206; font-size: 12px; line-height: 18px; font-weight: bold; text-align: center;
+}
+.phone-sheet {
+  position: fixed; inset: 0; z-index: 29; display: flex; align-items: flex-end; background: rgba(0,0,0,.5);
+  padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(88px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+}
+.phone-sheet[hidden] { display: none; }
+.phone-sheet-win { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 10px; }
+.phone-sheet-btn { min-width: 0; min-height: 48px; padding: 4px 8px; font-size: 14px; text-align: center; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
+.phone-sheet-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* 入力欄を押したときに iOS が画面を勝手に拡大しないよう、スマホの入力欄は 16px。 */
+.phone-page textarea, .phone-pair-code { font-size: 16px; }
+/* スマホのコード入力欄は .phone-pair-input、PC の設定に出すコードは .set-pair-code に分けた（同じ名前で形がぶつかっていた）。上の行の .phone-pair-code は前の名前の名残。 */
+.phone-page textarea, .phone-pair-input { font-size: 16px; }
+.phone-draft-kept { border-style: solid; border-color: var(--hi); color: var(--text); }
+/* 鍵が切れたときに、ペアリングコードで入り直す欄。 */
+.phone-pair { display: flex; flex-direction: column; gap: 8px; max-width: 22em; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line, rgba(255,255,255,.3)); }
+.phone-pair-input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 6px 10px; font-family: inherit; letter-spacing: .12em; text-align: center; color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; }
+[data-theme="kami"] .phone-pair-input { background: rgba(255,255,255,.7); }
+.phone-pair .act { min-height: 48px; text-align: center; }
+.phone-main { min-width: 0; max-width: 100%; overflow-x: hidden; }
+.phone-main #page { min-width: 0; max-width: 100%; }
+.phone-page .map { max-width: 100%; overflow-x: auto; }
+.phone-ro-note { margin: 0 0 8px; padding: 6px 8px; border: 1px dashed var(--line, rgba(255,255,255,.3)); border-radius: 4px; }
+.phone-page .all { grid-template-columns: 1fr; }
+.phone-page .all .card { min-width: 0; max-width: 100%; }
+.phone-page .all .card > .ch.card { width: 92px; max-width: 100%; height: auto; aspect-ratio: 104 / 100; }
+.phone-page .status .st-top { flex-direction: column; align-items: center; }
+.phone-page .status .st-main { width: 100%; }
+.phone-page .status .st-main { height: auto; }
+.phone-page .status .st-top > .ch.card { width: min(210px, 100%); max-width: 100%; height: auto; aspect-ratio: 220 / 210; }
+.phone-page .status .st-top > .ch.card .call { top: 3.8%; right: 9.2%; }
+.phone-page .status .st-top > .ch.card .zzz { top: 3.8%; left: 10.2%; }
+
+/* スマホでつなぐ QR（白地に黒・カメラで読みやすい大きさ）と、選んで写せる URL の欄。文字の指定は足さない。 */
+.phone-qr-box { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 6px 0 8px; }
+.phone-qr { background: #fff; padding: 6px; border-radius: 6px; line-height: 0; }
+.phone-qr-svg { display: block; width: min(240px, 70vw); height: auto; image-rendering: pixelated; }
+.phone-qr-note, .phone-help { margin: 0; line-height: 1.5; }
+.settings .phone-set input.phone-url { flex: 1 1 22em; width: auto; max-width: 36em; min-width: 0; user-select: all; }
+.phone-qr-box > .phone-url-row { align-self: stretch; }
+.phone-copy-box { position: fixed; left: -9999px; top: 0; opacity: 0; }
+.phone-more[hidden] { display: none; }
+/* 鍵つき URL の注意書き（赤い字は .bad の色）。スマホ幅でも折り返してはみ出さない。 */
+.phone-warn { flex: 1 1 14em; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+/* 大きい画面を狭い窓（360px）で開くと「せってい」の列が細くなる。QR は列からはみ出して切れずに、列の幅まで縮む。 */
+.phone-qr { max-width: 100%; box-sizing: border-box; }
+.phone-qr-svg { max-width: 100%; }
+/* 左のステータス画面の上にある前後のなかまへ移動するボタン。 */
+.st-nav { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+.st-step { min-width: 28px; text-align: center; }
+.st-pos { font-size: 12px; }
+/* スマホアイコン選択ボタン（見た目サムネイル＋ラベル） */
+.phone-icon-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 6px; font-size: 12px; }
+.phone-icon-img { display: block; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); }
+/* QR・URL と注意書きを大きく見せるポップアップ窓（.modal .win より強くして 460px を効かせる） */
+.phone-qr-modal { padding: 12px; box-sizing: border-box; overflow: auto; }
+.modal .phone-qr-win { width: min(460px, 100%); max-width: 460px; max-height: 92vh; overflow: auto; box-sizing: border-box; }
+.phone-qr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phone-qr-head h3 { margin: 0; font-size: 14px; }
+.phone-qr-win .phone-qr-box { align-items: center; }
+.phone-qr-alert { margin: 0; padding: 8px 10px; border: 2px solid var(--bad); border-radius: 6px; background: rgba(255, 90, 90, .14); color: var(--text); font-size: 13px; line-height: 1.5; width: 100%; box-sizing: border-box; }
+.phone-warn-chk { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 2px; font-size: 14px; line-height: 1.4; cursor: pointer; user-select: none; }
+.phone-warn-chk input { width: 18px; height: 18px; margin: 0; cursor: pointer; flex: 0 0 auto; }
+.phone-warn-acts { display: flex; gap: 8px; justify-content: flex-end; width: 100%; margin-top: 4px; }
+.phone-warn-go:disabled { opacity: .42; filter: grayscale(1); cursor: not-allowed; }
+.set-pair-code { font: 700 18px/1.2 ui-monospace, monospace; letter-spacing: .12em; padding: 3px 8px; border: 2px solid var(--edge); border-radius: 6px; background: rgba(0, 0, 0, .3); user-select: all; }
+
+/* 読み上げだけに出す字（画面には出さない）。 */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* PC の設定に出すペアリングコード（残り秒数・注意・出せなかったとき）。 */
+.set-pair { flex-wrap: wrap; gap: 6px; }
+.set-pair-left { font-size: 13px; font-variant-numeric: tabular-nums; }
+.set-pair-warn { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+/* iPhone の上の安全域（ノッチ・時計の帯。ホーム画面から開いて帯を重ねたとき）の分も空ける。 */
+.phone-page { padding-top: max(6px, env(safe-area-inset-top, 0px)); }
+/* 下のタブの本当の高さ（phone.js が測って --phone-tabs-h に入れる）が 88px より高くなっても（ドイツ語などで2行に折れた・字を大きくした）、本文はタブに隠れない。 */
+.phone-page { padding-bottom: max(calc(88px + env(safe-area-inset-bottom, 0px)), calc(var(--phone-tabs-h, 0px) + 16px)); }
+.phone-sheet { padding-bottom: max(calc(88px + env(safe-area-inset-bottom, 0px)), calc(var(--phone-tabs-h, 0px) + 6px)); }
+html { scroll-padding-bottom: var(--phone-tabs-h, 0px); }
+/* 入力欄で打っている間（iPhone のキーボードが出ている間）は、下のタブと「ほか」を隠す（キーボードの上に浮いて欄を隠さない）。 */
+.phone-typing .phone-tabs, .phone-typing .phone-sheet { display: none; }
+/* つながらない回が続いたときの知らせ（上の見出しの中）。 */
+.phone-offline { margin: 6px 0 0; padding: 6px 8px; border: 2px solid var(--bad); border-radius: 6px; background: rgba(255, 90, 90, .14); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.phone-offline[hidden] { display: none; }
+/* phone.js が動かない古い端末への案内。スクリプトなしで、12秒たっても消されていなければ出す（動けば phone.js が消す）。 */
+.phone-boot-fail {
+  position: fixed; left: 12px; right: 12px; top: 30%; z-index: 40; visibility: hidden;
+  padding: 12px; border: 3px solid var(--bad); border-radius: 8px; background: var(--win1, #261e5e); color: var(--text, #fff);
+  font-size: 14px; line-height: 1.5; animation: phone-boot-late 1ms linear 12s forwards;
+}
+.phone-boot-fail p { margin: 0 0 6px; }
+@keyframes phone-boot-late { to { visibility: visible; } }
+.phone-noscript { margin: 8px 0; padding: 8px; border: 2px solid var(--bad); border-radius: 6px; font-size: 14px; }
+
+/* ================= 押しやすさと読みやすさ（押せる数・長い字・スマホの押しやすさ） ================= */
+/* 上の数の小窓の「返事待ち ○件」「許可待ち ○」は押せる（きめること・ギルドの詰所へ）。押せることが分かるよう、点線の下線を引く。 */
+button.cnt { border-radius: 4px; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.cnt:hover, button.cnt:focus-visible { background: rgba(255,255,255,.12); }
+/* 区切りのない長い英数字（ハッシュ・長いファイル名・長い URL）も、質問・選択肢・知らせの幅の中で折り返す（スマホでは横にはみ出した分が読めなかった）。 */
+.talkwin .q, .opt, .ask, .from, .note { overflow-wrap: anywhere; }
+/* 入力欄の字数（1800字を超えたら「1850/2000」。phone.js が書く）。字は12より下げない。 */
+.free-count { margin-left: 8px; font-size: 12px; color: var(--hi); font-variant-numeric: tabular-nums; }
+/* スマホでは、読むための部品（選択肢・地図の駒・ギルドの人・詰所・あなた・みんなのキュー）を、押せないときも薄くしない。 */
+.phone-page .opt:disabled, .phone-page .pin:disabled, .phone-page .office-p:disabled,
+.phone-page .mlodge:disabled, .phone-page .myou:disabled, .phone-page .mq:disabled { opacity: 1; }
+/* スマホではいつも使えない部品（話しかける・確認を省略・送り先を選ぶ箱・タブを開く・チャットへ）は出さない。送り先の一行（.dest-now）は残す。 */
+.phone-page [data-act="talk"], .phone-page .quick-tog, .phone-page .dest-pick,
+.phone-page .solo-card .act, .phone-page .jump[data-go="chat"] { display: none; }
+/* スマホの押す所を大きく（選択肢・ボタンは高さ44px、小さい切り替えは36px、地図の小さいアイコンは当たる所だけ広げる）。 */
+.phone-page .opts { gap: 8px; }
+.phone-page .opt { min-height: 44px; padding: 8px 10px; }
+.phone-page .act { min-height: 44px; padding: 8px 12px; }
+.phone-page .phone-pair .act { min-height: 48px; }
+.phone-page .tog:not(.phone-tab):not(.phone-sheet-btn) { min-height: 36px; min-width: 36px; }
+.phone-page .tog[data-act="pickq"] { text-align: center; }
+/* 小さいアイコンは、実寸と間（8px）を広げ、当たる所は間の半分までしか広げない（隣のアイコンと重ねない）。
+   横は、左（画面のはし側）へ6px、右（カード側）へは間の半分（3px）まで。
+   ::after の inset は枠（1px）の内側から数えるので、書いてある数は「外へ広げる分＋1px」。
+   地図の駒の上のアイコンは、下へ伸ばすと駒の名前に重なるので、高さと間は今までどおり（20px・2px）。当たる所は横へだけ広げる。
+   上下の inset は、書いてある数のまま足しても間より小さくする（カード側 4+4 ≦ 8、地図 1+1 ≦ 2）。
+   枠の分を入れると、当たる所どうしは 2px 離れる（ぴったり接しない。端数の丸めで重ならない）。
+   カード側は、当たる所の高さ 36px を保つために、実寸の高さを 30px にする（30 + 上下3px）。地図は当たる所＝実寸（20px）。 */
+.phone-page .jwrap { gap: 6px; }
+.phone-page .jumps { gap: 8px; }
+.phone-page .jump { position: relative; width: 24px; height: 30px; }
+.phone-page .jump::after { content: ""; position: absolute; inset: -4px -4px -4px -7px; }
+.phone-page .mu .jumps { gap: 2px; }
+.phone-page .mu .jump { height: 20px; }
+.phone-page .mu .jump::after { inset: -1px -7px -1px -4px; }
+.phone-page button.cnt { min-height: 36px; padding: 0 4px; }
+/* 入力欄は、書いた分だけ伸びる（対応するブラウザだけ。最低3行・画面の4割まで）。
+   キーボードが出ているときは、見えている高さ（dvh）の4割まで（dvh が使えないブラウザは vh のまま）。 */
+.phone-page #free { field-sizing: content; min-height: calc(4.5em + 16px); max-height: 40vh; max-height: 40dvh; }
+/* 説明文の箱の端まで送ったら、そのままページが動く（指を箱の外に置き直さなくていい）。 */
+.phone-page .ctx { overscroll-behavior: auto; }
+/* スマホのクエストボードは1列（前の .quest-cols は今の名前（.cols）と違っていて効いていなかった）。 */
+.phone-page .cols { grid-template-columns: 1fr; }
+
+/* ================= iPhone（Safari・ホーム画面のアプリ） ================= */
+/* 横向きにしたとき、iOS が字だけを勝手に大きくしない。 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iOS は固定の背景（fixed）を重く描く・描かないことがある。 */
+.phone-page { background-attachment: scroll; }
+/* 二度押しで拡大しない（指2本の拡大はできる）。 */
+.phone-page, .phone-page * { touch-action: manipulation; }
+/* iOS は、ボタンでない物を押しても「押せる物」と分からないと知らせを送らない（「ほか」の外側・HP/MP のゲージ）。 */
+.phone-page [data-act], .phone-page .gbox { cursor: pointer; }
+/* ボタンを長押ししても字を選ばない・虫めがねや共有の窓を出さない。押している間は明るくする。 */
+.phone-page button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.phone-page button:active:not(:disabled) { filter: brightness(1.25); }
+/* iOS の入力欄の、角の丸み・内側の影を消す。 */
+.phone-page textarea, .phone-page .phone-pair-input { -webkit-appearance: none; appearance: none; }
+.phone-tab > span { -webkit-hyphens: manual; }
+.phone-sheet { overscroll-behavior: contain; }
+/* ホーム画面から開いたとき、上の帯（時計・電池）の下を本文が通っても字が重ならないよう、帯の高さだけ暗く敷く。 */
+.phone-page::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 28; pointer-events: none;
+  height: 0; height: env(safe-area-inset-top, 0px); background: rgba(12, 8, 40, .88);
+}
+/* キーボードが出ている間、入力欄は見えている高さの4割まで（iOS の dvh はキーボードで縮まない。--phone-vvh は phone.js が測る）。 */
+.phone-page.phone-typing #free { max-height: max(6em, calc(var(--phone-vvh, 100vh) * .4)); }
+/* 指だけの端末：1回目に押したとき「重ねた」扱いの小窓が出て、押したことにならないのを防ぐ。 */
+@media (hover: none) {
+  .phone-page .pin:hover .mini { display: none; }
+  .phone-page .gbox:hover .gtip { display: none; }
+}
+/* HP・MP の内訳は、押すとゲージのすぐ下に開く（PC の浮く小窓は、スマホでは画面の外へ出ることがある）。 */
+.phone-page .gbox.tip-on .gtip, .phone-page .gbox:focus-visible .gtip { display: block; position: static; grid-column: 1 / -1; width: auto; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; white-space: normal; }
+/* 日本語でないスマホで、辞書が届くまで日本語の始めの文を見せない（phone.js が外す。動かない端末でも8秒で出す）。 */
+.lang-wait .phone-head [data-t], .lang-wait .phone-main [data-t] { visibility: hidden; animation: phone-boot-late 1ms linear 8s forwards; }

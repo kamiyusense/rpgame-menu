@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RPGameMenu</title>
+    <link rel="stylesheet" href="./zu.css" />
+    <link rel="stylesheet" href="./party.css" />
+  </head>
+  <body class="screen-page">
+    <!-- 大きい画面（custom editor）：左の大きい窓1つだけが切り替わる。右の列（メニュー・なかま・数）はいつも出す・たためる。下に場所の窓。 -->
+    <div id="screen" class="screen">
+      <section class="win big" aria-live="polite"><header class="wh"><h2 id="title">パーティ</h2></header><div id="page"><p class="dim">読んでいる…</p></div></section>
+      <div id="side"></div>
+      <div id="place"></div>
+    </div>
+    <div id="modal"></div>
+    <script type="module" src="./screen.js"></script>
+  </body>
+</html>
