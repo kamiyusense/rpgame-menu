@@ -2,6 +2,11 @@
 
 All notable changes to RPGameMenu are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.4
+
+- Screenshots for the plugin page and the README.
+- Bot icons now show on the big screen too (before, the circle next to a name could stay as the first letter).
+
 ## 0.1.3
 
 - Smaller download again: the character cards are lighter (256 colors), as in 0.1.1.

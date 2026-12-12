@@ -4,6 +4,8 @@
 
 [日本語の README](README.ja.md)
 
+![Left: the big screen's Party page with RPG character cards (class, level, HP, MP), the menu and the ally list. Right: the side panel's party map and Barracks.](docs/images/party.webp)
+
 ```text
 orca plugin install kamiyusense/rpgame-menu
 ```
@@ -19,7 +21,21 @@ Orca lists what the plugin asks for before it installs anything. Read the list, 
 - Answering a bot is picking a line in a menu window, like choosing a command in a game.
 - Pixel-art characters in 34 classes, 5 color themes and 9 languages.
 
-**Status of version 0.1.3:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
+**Status of version 0.1.4:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
+
+## Screenshots
+
+**Answer a question from the game menu**
+
+![Left: the big screen's Decisions page, where you pick a choice or write a reply. Right: the side panel's party map and Barracks. Sea theme.](docs/images/decide.webp)
+
+**Follow each bot's tasks**
+
+![Left: the big screen's Quests board for one bot: 2-3 tasks per column (Building, Testing, Review, Ready). Right: the side panel in Formation view. Paper theme.](docs/images/quest.webp)
+
+**Side panel and the optional phone view**
+
+![Left: the side panel. Middle: the optional phone view showing the party. Right: the QR code for the phone view from Config, with a sample address.](docs/images/shelf-phone.webp)
 
 ## What it does
 

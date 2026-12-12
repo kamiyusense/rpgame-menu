@@ -70,7 +70,10 @@ const SENT_MSG = { already: 'この質問にはもう送ってある。2回は�
  * 戻り値の send(q, answer)：答えを送る（answer は { o } か { text }）。
  */
 // after(st, nav, ui)：描いて、置き場所・絵を当て終わったあとに呼ぶ（地図のミニカードの向きは、駒の位置を当てたあとで測る）。
-export function createApp({ api, render, onNav = () => {}, doc = document, hold = () => false, after = () => {} }) {
+// now()：いまの時刻（ミリ秒）。アイコンを頼み直す間を測る（テストでは作り物の時計）。
+/** ボットのアイコンが「無い」と言われたあと、頼み直すまでの間（裏方の iconRetryMs と同じ）。 */
+export const ICON_RETRY_MS = 60_000
+export function createApp({ api, render, onNav = () => {}, doc = document, hold = () => false, after = () => {}, now = () => Date.now() }) {
   // hold()：true の間は描き直しを待たせる（日本語の変換中など）。待たせた分は flush() で1回だけ描く。
   let held = false
   let st = null
@@ -117,21 +120,28 @@ export function createApp({ api, render, onNav = () => {}, doc = document, hold 
     for (const s of doc.querySelectorAll('[data-ph]')) s.style.height = px(s.dataset.ph)
     for (const s of doc.querySelectorAll('[data-pw]')) s.style.width = px(s.dataset.pw)
     after(st, nav, ui)
+    // 名前の前の丸（data-icon）：rpg.icon で絵を頼み、届いたら img に差し替える。無ければ頭の1文字のまま。
+    //   「無い」と言われても覚えっぱなしにしない。読んでいる途中（pending）に言われた分は、読み終えた次の描き直しで頼み直す
+    //   （立ち上がってすぐは、裏方がまだボットを知らないので「無い」と答える。開きっぱなしの大きい画面が頭文字のまま残っていた）。
+    //   それ以外の「無い」・失敗も、ICON_RETRY_MS たったら頼み直す。頼んでいる途中は重ねない。
     for (const s of doc.querySelectorAll('[data-icon]')) {
       const id = s.dataset.icon
-      if (!icons.has(id)) {
-        icons.set(id, null)
+      const got = icons.get(id)
+      if (got?.url) {
+        if (!s.querySelector('img')) {
+          const img = doc.createElement('img')
+          img.src = got.url
+          img.alt = ''
+          s.replaceChildren(img)
+        }
+      } else if (!got?.busy && (!got || (got.early && !st.pending) || now() - got.at >= ICON_RETRY_MS)) {
+        const early = Boolean(st.pending)
+        icons.set(id, { url: null, busy: true, early, at: now() })
         api.plugin.request('rpg.icon', { bot: id }).then((r) => {
-          if (r && typeof r.url === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.url)) {
-            icons.set(id, r.url)
-            draw()
-          }
-        }, () => {})
-      } else if (icons.get(id) && !s.querySelector('img')) {
-        const img = doc.createElement('img')
-        img.src = icons.get(id)
-        img.alt = ''
-        s.replaceChildren(img)
+          const url = r && typeof r.url === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.url) ? r.url : null
+          icons.set(id, { url, busy: false, early, at: now() })
+          if (url) draw()
+        }, () => icons.set(id, { url: null, busy: false, early, at: now() }))
       }
     }
   }

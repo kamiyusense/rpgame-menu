@@ -2,10 +2,36 @@
   "manifestVersion": 2,
   "id": "rpgame-menu",
   "name": "RPGameMenu",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "license": "MIT",
   "repository": "https://github.com/kamiyusense/rpgame-menu",
   "description": "See your Orca bots and workers as an RPG party and answer their questions from a game menu. The optional phone view starts a local server only when you turn it on.",
+  "cover": {
+    "path": "docs/images/party.webp",
+    "alt": "Left: the big screen's Party page with RPG character cards (class, level, HP, MP), the menu and the ally list. Right: the side panel's party map and Barracks."
+  },
+  "screenshots": [
+    {
+      "path": "docs/images/party.webp",
+      "alt": "Left: the big screen's Party page with RPG character cards (class, level, HP, MP), the menu and the ally list. Right: the side panel's party map and Barracks.",
+      "caption": "Your bots as an RPG party, with its map"
+    },
+    {
+      "path": "docs/images/decide.webp",
+      "alt": "Left: the big screen's Decisions page, where you pick a choice or write a reply. Right: the side panel's party map and Barracks. Sea theme.",
+      "caption": "Answer a question from the game menu"
+    },
+    {
+      "path": "docs/images/quest.webp",
+      "alt": "Left: the big screen's Quests board for one bot: 2-3 tasks per column (Building, Testing, Review, Ready). Right: the side panel in Formation view. Paper theme.",
+      "caption": "Follow each bot's tasks"
+    },
+    {
+      "path": "docs/images/shelf-phone.webp",
+      "alt": "Left: the side panel. Middle: the optional phone view showing the party. Right: the QR code for the phone view from Config, with a sample address.",
+      "caption": "Side panel and the optional phone view"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.290"
   },
