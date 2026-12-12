@@ -739,8 +739,8 @@ export const PHONE_ICON_CHOICES = Object.freeze([
   ['real-bust', 'リアル上半身'],
   ['chibi-face', 'ちび顔'],
   ['chibi-bust', 'ちび全身'],
-  ['dot-face', 'ドット顔（左向き）'],
-  ['dot', 'ドット全身（左向き）']
+  ['dot-face', 'ドット顔'],
+  ['dot', 'ドット全身']
 ])
 
 /**

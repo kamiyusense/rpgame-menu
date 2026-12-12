@@ -2,6 +2,8 @@
 
 **Your [Orca](https://orca.dev/) bots and workers, shown as a role-playing game party.** Each bot gets a class, HP, MP and a level. When one of them is waiting for your decision, a mark appears on its character, and you answer from the game menu.
 
+**Two views that stay in step.** RPGameMenu shows up in two places: the **big screen**, a tab in Orca's main area (`party.rpgparty`), and the **side panel** in Orca's right sidebar. Click a menu item or an ally in the side panel and the big screen opens that page. The ally you picked, an answer you sent and the color theme show in both. Open the side panel with **RPG** in the status bar (pick the RPGameMenu tab if the sidebar shows another one), and the big screen with the command **RPGameMenu: Open big screen**. The first time you use the plugin, the big screen opens once by itself.
+
 [日本語の README](README.ja.md)
 
 ![Left: the big screen's Party page with RPG character cards (class, level, HP, MP), the menu and the ally list. Right: the side panel's party map and Barracks.](docs/images/party.webp)
@@ -21,7 +23,7 @@ Orca lists what the plugin asks for before it installs anything. Read the list, 
 - Answering a bot is picking a line in a menu window, like choosing a command in a game.
 - Pixel-art characters in 34 classes, 5 color themes and 9 languages.
 
-**Status of version 0.1.4:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
+**Status of version 0.1.5:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
 
 ## Screenshots
 

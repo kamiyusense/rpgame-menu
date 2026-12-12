@@ -27,6 +27,7 @@ import { publishAppearance } from './appearance.js'
 import { createUsageReader, USAGE_EVERY_MS, withHp } from './usage.js'
 import { bookCandidates, createMpBook, MP_EVERY_MS, withMp } from './mpbook.js'
 import { createTryArtReader } from './tryart.js'
+import { FIRST_RUN_DELAY_MS, FIRST_RUN_KEY, firstRunAllowed, firstRunCheck, openedMark } from './first-run.js'
 import { createPhoneServer, generatePhoneToken, parseAllowedHosts, phoneConfigOf, phoneIconsIn, phoneUrl } from './phone.js'
 import { discoverPhoneRoute, realTailscaleRunner } from './tailscale.js'
 import {
@@ -121,6 +122,8 @@ export const seam: {
   phoneLogFreshMs: number
   /** 止まってしまったスマホの待ち受けを、自分で始め直すまでの間（30秒。テストだけ短くする）。 */
   phoneHealMs: number
+  /** はじめて使う人に大きい画面を開くまでの待ち。null はふだん（3秒。テスト・作る道具の中では開かない）。数にすると、テストでも開く。 */
+  firstRunMs: number | null
 } = {
   runners: (env) => realRunners({ env }) as Runners,
   pollMs: POLL_MS,
@@ -142,7 +145,8 @@ export const seam: {
   tailscale: realTailscaleRunner(),
   iconRetryMs: 60_000,
   phoneLogFreshMs: 5000,
-  phoneHealMs: 30_000
+  phoneHealMs: 30_000,
+  firstRunMs: null
 }
 
 /**
@@ -184,6 +188,11 @@ export function dropGone(maps: { keys(): Iterable<string>; delete(key: string): 
 
 export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let alive = true
+  // はじめて使う人に大きい画面を開くか（first-run.js）。パネルの頼みを受け付ける前・保存場所に何か書く前に決める
+  // （パネルがすぐ言葉（orcaLang）を保存すると、本当にはじめての人でも「前から使っている人」に見えてしまうため）。
+  const firstRunNow = firstRunAllowed(process.env, seam.firstRunMs !== null)
+    ? await firstRunCheck({ get: (k) => orca.storage.get(k), set: (k, v) => orca.storage.set(k, v) })
+    : 'off'
   let settings: Record<string, unknown> = {}
   let settingsOk = true
   try {
@@ -1470,10 +1479,13 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   orca.events.on('workspace.changed', () => undefined)
   orca.settings.onDidChange(() => void readSettings(true))
 
+  let firstTimer: ReturnType<typeof setTimeout> | null = null
   stopAll = async () => {
     alive = false
     if (timer) clearTimeout(timer)
     timer = null
+    if (firstTimer) clearTimeout(firstTimer)
+    firstTimer = null
     await updatePhone(async () => phoneServer.stop())
     // 並んでいるセッションの保存が終わるのを待つ（止めたあとに書きに行かない）。
     await savePhoneSessions(async () => undefined).catch(() => undefined)
@@ -1484,6 +1496,28 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
         // 一時フォルダが消せなくても止めることは続ける（%TEMP% の中なので本物には触れない）。
       }
     }
+  }
+  // はじめて使う人に、大きい画面を開いて見せる（「はじめてか」は activate のいちばん初めに決めた）。
+  // 右の棚は開かない（Orca に頼めるのは開け閉めの切り替えだけで、今開いているか・どのタブかが分からないため）。
+  if (firstRunNow === 'first') {
+    firstTimer = setTimeout(() => {
+      firstTimer = null
+      if (!alive) return
+      void (async () => {
+        const r = await openScreen({ page: 'all' }).catch((e) => ({ opened: false, reason: reason(e) }))
+        if (!r.opened) {
+          orca.log('はじめての大きい画面を開けない：' + String((r as { reason?: unknown }).reason ?? ''))
+          return
+        }
+        if (!alive) return
+        try {
+          await orca.storage.set(FIRST_RUN_KEY, openedMark())
+          orca.log('はじめてなので、大きい画面を開いた。')
+        } catch (e) {
+          orca.log('はじめての大きい画面は開いたが、開いた印を保存できない：' + reason(e))
+        }
+      })()
+    }, seam.firstRunMs ?? FIRST_RUN_DELAY_MS)
   }
   // 保存した言葉を、最初の状態バーとコマンドの返事より前に読む（パネルを開く前でも、選んだ言葉で出す）。
   // 覚え全部（loadPrefs）は前の版のファイルの引き継ぎを待つことがあるので、ここでは保存の lang だけを読む（起動を止めない）。

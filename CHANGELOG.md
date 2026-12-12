@@ -2,6 +2,14 @@
 
 All notable changes to RPGameMenu are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.5
+
+- Character pictures no longer go blank when many show at once (for example, the class picker in Config): pictures now load a few at a time and are kept.
+- Shorter phone icon names in Config: "Pixel face" and "Pixel full body" (no "facing left").
+- The plugin page and the README now say that RPGameMenu shows in both the big screen tab and the side panel, and that the two stay in step.
+- The first time you use the plugin, the big screen opens once by itself (it never reopens after you close it; if it could not open, it tries once more at the next start).
+- The side panel button and the status bar item use the star icon again (the agent icon looked small and blurry).
+
 ## 0.1.4
 
 - Screenshots for the plugin page and the README.

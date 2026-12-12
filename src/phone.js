@@ -44,7 +44,7 @@ export const MAX_SESSIONS = 20
 export const SESSION_REFRESH_MS = 24 * 60 * 60 * 1000
 const SESSION_ID_RE = /^[A-Za-z0-9_-]{43}$/
 const MAX_PAIR_BYTES = 1024
-// ホーム画面に追加するときのアイコン（6つから選ぶ）。最初はドット絵（ドット全身・左向き）。
+// ホーム画面に追加するときのアイコン（6つから選ぶ）。最初はドット絵（ドット全身）。
 export const PHONE_ICONS = Object.freeze(['real-face', 'real-bust', 'chibi-face', 'chibi-bust', 'dot-face', 'dot'])
 export const DEFAULT_PHONE_ICON = 'dot'
 /** アイコンの名前を整える（6つのどれでもなければ最初のアイコン）。 */

@@ -2,10 +2,10 @@
   "manifestVersion": 2,
   "id": "rpgame-menu",
   "name": "RPGameMenu",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "MIT",
   "repository": "https://github.com/kamiyusense/rpgame-menu",
-  "description": "See your Orca bots and workers as an RPG party and answer their questions from a game menu. The optional phone view starts a local server only when you turn it on.",
+  "description": "Your Orca bots as an RPG party in a big screen tab and the side panel, kept in sync. Answer them from a game menu. The phone view starts a local server only if you turn it on.",
   "cover": {
     "path": "docs/images/party.webp",
     "alt": "Left: the big screen's Party page with RPG character cards (class, level, HP, MP), the menu and the ally list. Right: the side panel's party map and Barracks."
@@ -43,7 +43,7 @@
       {
         "id": "party",
         "title": "RPGameMenu",
-        "icon": "agent",
+        "icon": "star",
         "entry": "public/shelf.html",
         "ui": "html"
       }
@@ -64,7 +64,7 @@
       {
         "id": "status",
         "text": "RPG",
-        "icon": "agent",
+        "icon": "star",
         "tone": "neutral",
         "tooltip": "RPGameMenu: Loading… / 読んでいる…",
         "command": "show"

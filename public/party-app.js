@@ -11,6 +11,7 @@
 
 import { miniPlace, viewBox } from './party-core.js'
 import { BG_OK } from './try-art.js'
+import { createArtLoader, windowArtLoad } from './art-load.js'
 import { getLang, note } from './i18n/index.js'
 
 function gaugeLayout(doc) {
@@ -73,7 +74,20 @@ const SENT_MSG = { already: 'この質問にはもう送ってある。2回は�
 // now()：いまの時刻（ミリ秒）。アイコンを頼み直す間を測る（テストでは作り物の時計）。
 /** ボットのアイコンが「無い」と言われたあと、頼み直すまでの間（裏方の iconRetryMs と同じ）。 */
 export const ICON_RETRY_MS = 60_000
-export function createApp({ api, render, onNav = () => {}, doc = document, hold = () => false, after = () => {}, now = () => Date.now() }) {
+export function createApp({ api, render, onNav = () => {}, doc = document, hold = () => false, after = () => {}, now = () => Date.now(), artLoad = windowArtLoad(doc?.defaultView) }) {
+  // 絵は少しずつ読んで取っておく（art-load.js）。読めたら、その絵を待っている所にだけ当てる。
+  const paint = (s, src) => { s.style.backgroundImage = `url(${src})` }
+  //   取っておいた blob の URL は、窓を閉じるとき（pagehide）に手放す。
+  //   あとで戻ってくるためにしまわれるだけ（persisted）のときは、画面の絵が消えないよう手放さない。
+  const art = artLoad
+    ? createArtLoader({
+        load: artLoad,
+        release: artLoad.release,
+        onError: (e) => console.warn('picture', e),
+        onReady: (url, src) => { for (const s of doc.querySelectorAll('[data-bg]')) if (s.dataset.bg === url) paint(s, src) }
+      })
+    : null
+  if (art) doc?.defaultView?.addEventListener?.('pagehide', (e) => { if (!e?.persisted) art.clear() })
   // hold()：true の間は描き直しを待たせる（日本語の変換中など）。待たせた分は flush() で1回だけ描く。
   let held = false
   let st = null
@@ -109,7 +123,12 @@ export function createApp({ api, render, onNav = () => {}, doc = document, hold 
     render(st, nav, ui)
     layoutGauges(gaugeFocus)
     // ためしの絵（./sprites-try/・./sprites-try/card/）も当てる。決まった置き場所の png だけ（try-art.js の BG_OK）。
-    for (const s of doc.querySelectorAll('[data-bg]')) if (BG_OK.test(s.dataset.bg)) s.style.backgroundImage = `url(${s.dataset.bg})`
+    // 絵の場所は決まった置き場所の png だけ。読めていない絵は、読めたときに当てる（一度に読みすぎると Orca が断るため）。
+    for (const s of doc.querySelectorAll('[data-bg]')) {
+      if (!BG_OK.test(s.dataset.bg)) continue
+      const src = art ? art.get(s.dataset.bg) : s.dataset.bg
+      if (src) paint(s, src)
+    }
     for (const b of doc.querySelectorAll('[data-w]')) b.style.width = `${Math.max(0, Math.min(100, Number(b.dataset.w) || 0))}%`
     // 地図の置き場所（左・上・高さ。px）。数でなければ 0。
     const px = (v) => `${Math.max(0, Math.min(20000, Math.round(Number(v) || 0)))}px`
