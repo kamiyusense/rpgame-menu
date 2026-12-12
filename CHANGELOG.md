@@ -2,6 +2,10 @@
 
 All notable changes to RPGameMenu are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.3
+
+- Smaller download again: the character cards are lighter (256 colors), as in 0.1.1.
+
 ## 0.1.2
 
 - Character cards are back to full quality.
