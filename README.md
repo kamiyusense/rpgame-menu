@@ -17,9 +17,9 @@ Orca lists what the plugin asks for before it installs anything. Read the list, 
 - One look tells you who is working, who is resting and who is waiting for you.
 - Usage limits become HP, and the room left in a conversation becomes MP, so "running low" is easy to see.
 - Answering a bot is picking a line in a menu window, like choosing a command in a game.
-- Pixel-art characters in 33 classes, 5 color themes and 9 languages.
+- Pixel-art characters in 34 classes, 5 color themes and 9 languages.
 
-**Status of version 0.1.1:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
+**Status of version 0.1.2:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
 
 ## What it does
 
@@ -32,7 +32,7 @@ Orca lists what the plugin asks for before it installs anything. Read the list, 
   - **LV** is the number of finished Items.
   - A `?` means the value could not be read.
 - **Phone view** (off by default) – open the same information on your own phone through Tailscale.
-- 33 character classes, 5 color themes and 9 languages: English, Japanese, Simplified and Traditional Chinese, Korean, German, Spanish, French and Portuguese.
+- 34 character classes, 5 color themes and 9 languages: English, Japanese, Simplified and Traditional Chinese, Korean, German, Spanish, French and Portuguese.
 
 RPGameMenu does not merge, delete or change your bots' instructions. It sends a bot a message only when you answer a question.
 
@@ -191,6 +191,7 @@ Open an issue on this repository's Issues page. Say which OS and Orca version yo
 
 - The pixel-art characters, worker robots and cards were made with ChatGPT and Grok, then cut out and reduced.
 - The phone home-screen icons are original characters made by kamiyusense.
+- The Orchestrator class (pixel art and card) is an original character made by kamiyusense.
 - Parts of the code were rewritten with [Regia](licenses/regia-LICENSE.txt) by cryptosecco (MIT) as the model. The QR code drawing is a reduced port of the [QR Code generator library](licenses/qrcodegen-LICENSE.txt) by Project Nayuki (MIT).
 
 [NOTICE.md](NOTICE.md) lists every borrowed part and the origin of each artwork folder.

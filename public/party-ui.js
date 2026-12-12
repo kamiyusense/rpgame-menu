@@ -736,11 +736,11 @@ export const PHONE_SECRET_WARN = 'QR と URL にはスマホで見るための�
 /** ホーム画面に追加するときのアイコン（値・見出し）。値はサーバーの PHONE_ICONS と同じ。 */
 export const PHONE_ICON_CHOICES = Object.freeze([
   ['real-face', 'リアル顔'],
-  ['real-bust', 'リアル胸上'],
+  ['real-bust', 'リアル上半身'],
   ['chibi-face', 'ちび顔'],
-  ['chibi-bust', 'ちび胸上'],
-  ['dot-face', 'ドット顔'],
-  ['dot', 'ドット胸上']
+  ['chibi-bust', 'ちび全身'],
+  ['dot-face', 'ドット顔（左向き）'],
+  ['dot', 'ドット全身（左向き）']
 ])
 
 /**

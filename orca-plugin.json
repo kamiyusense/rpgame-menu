@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "rpgame-menu",
   "name": "RPGameMenu",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "repository": "https://github.com/kamiyusense/rpgame-menu",
   "description": "See your Orca bots and workers as an RPG party and answer their questions from a game menu. The optional phone view starts a local server only when you turn it on.",
@@ -17,7 +17,7 @@
       {
         "id": "party",
         "title": "RPGameMenu",
-        "icon": "star",
+        "icon": "agent",
         "entry": "public/shelf.html",
         "ui": "html"
       }
@@ -38,7 +38,7 @@
       {
         "id": "status",
         "text": "RPG",
-        "icon": "star",
+        "icon": "agent",
         "tone": "neutral",
         "tooltip": "RPGameMenu: Loading… / 読んでいる…",
         "command": "show"

@@ -322,11 +322,13 @@ textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); borde
 .settings .set .gl { min-width: 10em; }
 .settings input { font: inherit; width: 9em; color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 6px; }
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px; margin-bottom: 8px; }
-.job { display: flex; align-items: center; gap: 4px; border: 2px solid var(--edge2); border-radius: 6px; padding: 2px 4px; }
+.job { display: flex; align-items: center; gap: 4px; border: 2px solid var(--edge2); border-radius: 6px; padding: 2px 4px; line-break: strict; }
+/* 長い名前が折れるとき、「ー」や小さいカナだけが次の行に残らないようにする（line-break: strict）。 */
 .job[aria-pressed="true"] { border-color: var(--hi); color: var(--hi); }
 .job .zu-chara { position: relative; display: inline-block; width: 28px; height: 28px; background-size: 100% 100%; image-rendering: pixelated; }
-/* 大きい絵（カード）。職業を選ぶ画面は絵を上・名前を下に大きく。ドット絵ではないので、なめらかに縮める。 */
-.job:has(.art) { flex-direction: column; justify-content: flex-end; padding: 4px; }
+/* 大きい絵（カード）。職業を選ぶ画面は絵を上・名前を下に大きく。ドット絵ではないので、なめらかに縮める。
+   中身は上にそろえる（名前が1行の職業と2行の職業が同じ段にあっても、絵の上の位置がそろう）。 */
+.job:has(.art) { flex-direction: column; justify-content: flex-start; padding: 4px; text-align: center; }
 .job .zu-chara.art { width: 72px; height: 72px; }
 .ch-xl.art { width: 168px; height: 168px; }
 .ch-xl.art .call { top: 10px; right: 12px; } .ch-xl.art .zzz { top: 10px; left: 12px; }

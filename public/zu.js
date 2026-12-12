@@ -57,7 +57,8 @@ export const JOBS = Object.freeze([
   job('デビルガール', 'demongirl', BASIC_POSES),
   job('ウェアウルフ', 'werewolf', BASIC_POSES),
   job('ペインター', 'painter', BASIC_POSES),
-  job('オーケストリスト', 'orchestrist', BASIC_POSES)
+  job('オーケストリスト', 'orchestrist', BASIC_POSES),
+  job('オルケストレーター', 'orchestrator', BASIC_POSES)
 ])
 /** 「おまかせ」で散らす職業（JOBS の auto のもの）。 */
 export const AUTO_JOBS = Object.freeze(JOBS.filter((j) => j.auto))
@@ -289,17 +290,17 @@ const ICON = 20
 const GAP = 2
 /**
  * 職業の選びメニューの形（点）。職業が多いので、ふだんは3列に並べ、「おまかせ」は下に横いっぱい。
- * 1つの欄＝いちばん長い名前（7文字×14 点）＋左の ✓ の場所 16＋右 2＝116。
+ * 1つの欄＝いちばん長い名前（オルケストレーターの9文字×14 点）＋左の ✓ の場所 16＋右 2＝144。
  * 幅＝欄×列＋間 2×(列−1)＋内側の余白 6×2＋ふち 2×2。
  * 高さ＝ふち 2×2＋内側の余白 6×2＋見出し 16＋行（24）ごとに間 2 つき（public/zu.css の .zu-jobmenu と同じ数）。
  * 全体図の幅に3列が入らないとき（とても細い画面）は2列、2列も入らないとき（全体図 280 など）は1列にする。高さが全体図に入らなければ、
  * 全体図に入る高さにして、メニューの中だけ縦にスクロールする。
  * 中だけスクロールするときは、スクロールバーの場所（MENU_SCROLLBAR）を幅に足す。
  * CSS の .zu-jobmenu.scroll は scrollbar-gutter: stable でその場所をとっておくので、
- * スクロールバーが出ても欄の幅は 116 点より細くならず、長い名前が切れない。
+ * スクロールバーが出ても欄の幅は 144 点より細くならず、長い名前が切れない。
  * 列の数も、スクロールバー込みの幅で入るかどうかで決める。
  */
-const MENU_CELL = 130
+const MENU_CELL = 144
 /** スクロールバーの場所（点）。Windows の Edge・Chrome のふつうのスクロールバーは 15〜17 点。少し多めにとる。 */
 export const MENU_SCROLLBAR = 18
 const menuWidth = (cols) => MENU_CELL * cols + 2 * (cols - 1) + 12 + 4

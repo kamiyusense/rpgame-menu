@@ -197,6 +197,12 @@
    "work",
    "wait",
    "rest"
+  ],
+  "orchestrator": [
+   "idle",
+   "work",
+   "wait",
+   "rest"
   ]
  },
  "card": [
@@ -232,7 +238,8 @@
   "whitemage",
   "painter",
   "werewolf",
-  "orchestrist"
+  "orchestrist",
+  "orchestrator"
  ],
  "stand": [
   "yusha",

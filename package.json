@@ -1,6 +1,6 @@
 {
   "name": "rpgame-menu",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "RPGameMenu: an Orca plugin that shows your bots and workers as an RPG party, in the right side panel and on a big screen.",
   "type": "module",

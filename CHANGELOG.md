@@ -2,6 +2,15 @@
 
 All notable changes to RPGameMenu are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.2
+
+- Character cards are back to full quality.
+- New class: Orchestrator (34 classes in all), with its own pixel art and card.
+- Phone home-screen icons: new pixel art (the Orchestrator, facing left) for "Pixel full body" and "Pixel face", and clearer names for the icons ("Real upper body", "Chibi full body").
+- README: a notice to read before using the phone view.
+- Class picker: the pictures in each row line up, whether the name takes one line or two.
+- The side panel button and the status bar item now use the "agent" icon instead of the star.
+
 ## 0.1.1
 
 - Smaller download: the character cards take less space, and spare artwork that was not normally shown is no longer included. Nothing changes in how the plugin works.

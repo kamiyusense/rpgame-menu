@@ -104,10 +104,10 @@ body[data-theme="kami"] .zu { --aura-work: #0a8fe8; --aura-wait: #f07800; --aura
 .zu-bot.open { z-index: 10; }
 .zu-jobmenu[hidden] { display: none !important; }
 /* 職業が多いので、ふだんは3列（.c3）、とても細い全体図では2列（.c2）。見出しと「おまかせ」は横いっぱい。
-   大きさは public/zu.js の menuShape と同じ数（1つの欄 130 点）。2列も入らない全体図（280 など）では1列（.c1）。
+   大きさは public/zu.js の menuShape と同じ数（1つの欄 144 点）。2列も入らない全体図（280 など）では1列（.c1）。
    入りきらないとき（細い画面の2列・文字が大きい設定など）は、メニューの中だけ縦にスクロールする。
    中だけスクロールするとき（.scroll）は、スクロールバーの場所を先にとっておく（幅は menuShape で MENU_SCROLLBAR 18 点ぶん広げてある）。
-   だからスクロールバーが出ても1つの欄は 130 点より細くならず、長い名前が切れない。 */
+   だからスクロールバーが出ても1つの欄は 144 点より細くならず、長い名前が切れない。 */
 .zu-jobmenu {
   box-sizing: border-box; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 16px; grid-auto-rows: 24px; gap: 2px;
   padding: 6px; z-index: 10; cursor: default; overflow-y: auto; overscroll-behavior: contain;
