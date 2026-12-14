@@ -23,7 +23,7 @@ Orca lists what the plugin asks for before it installs anything. Read the list, 
 - Answering a bot is picking a line in a menu window, like choosing a command in a game.
 - Pixel-art characters in 34 classes, 5 color themes and 9 languages.
 
-**Status of version 0.1.5:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
+**Status of version 0.1.6:** used day to day on Windows. **Not yet tested on a real Mac, a real Linux PC or a real iPhone.**
 
 ## Screenshots
 
@@ -94,7 +94,7 @@ By default the answer goes to the chat of the bot that owns the Item. You can ch
 > This feature is off at first. Whether to use it is your decision, and you use it **at your own risk**. See [Safety and privacy](#safety-and-privacy) for details.
 >
 > - **Do not tap buttons in ads.** Ads may appear, for example after a "security check" screen in a QR code app. Be careful not to tap "Open", "Download", "Install", "Continue" or similar buttons in an ad by mistake. RPGameMenu shows no ads. Before you open the link, check that the address matches the one on your computer.
-> - **The QR code and URL are your key.** Do not show them to anyone or include them in photos, screen shares or streams. Anyone who gets them may be able to see your bots' information and, depending on your settings, send replies as you.
+> - **The QR code and URL are your key.** Do not show them to anyone or include them in photos, screen shares or streams. Anyone who gets them may be able to see your bots' information, send replies as you and change your settings.
 > - **Use it only on a Tailscale network that is yours alone.** Do not use it on a network shared with a company or other people, or with Funnel, which opens it to the whole internet.
 > - **If you lose your phone or the key may have leaked,** press **New key** on the computer right away.
 > - A reply sent from your phone can make a bot start real work. Check it before you send it.
@@ -125,9 +125,20 @@ By default the answer goes to the chat of the bot that owns the Item. You can ch
 - **Android:** in Chrome, open the menu and choose "Add to Home screen".
 - **iPhone:** in Safari, open the Share menu and choose "Add to Home Screen". The first time you open the new icon it asks you to reconnect, because iOS keeps Safari and home-screen apps apart. On the computer, open **Config → Phone view → Advanced → Pairing code** and enter the 8 digits on the phone within 90 seconds.
 
-### Answer from your phone
+### Use it from your phone
 
-The phone view is read-only at first. To answer from the phone, turn on **Config → Phone view → Advanced → Reply from phone**. RPGameMenu cannot merge, from the computer or the phone.
+Once the phone is connected, you can do from it, right away, what you do on the computer, as far as a phone can. There is nothing to turn on.
+
+- Answer **Decisions**: pick an answer or type one, choose the answer destination, send it, go to the next, and turn **Skip confirm** on or off.
+- Change **Config** (under **More**): color, font, language, your name for the map, classes, MP limit, side panel and map options, and the other items. They are saved in the same place as on the computer, so both show the same settings.
+- On the map, change the map layout, show only bots waiting for you (**❗ only**) and swap positions (**⇄ Swap**).
+
+Some things stay on the computer:
+
+- Opening a bot's chat and opening a worker's terminal tab. These open Orca windows on the computer, so the phone cannot do them.
+- The **Phone view** settings (access key, QR code, pairing code, turning the phone view off, New key). The phone never shows the access key, the QR code or a pairing code.
+
+You can answer a bot's question about merging from the phone too, like any other question. RPGameMenu never merges anything itself, from the computer or the phone: it only sends your answer to the bot.
 
 ### Stop
 

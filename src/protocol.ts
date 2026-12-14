@@ -45,6 +45,10 @@ declare module 'orca' {
     'rpg.setTheme': { input: { theme: string }; output: { theme: string } }
     /** スマホで見る設定の取得・変更・鍵の表示／作り直し。 */
     'rpg.phone': { input?: Obj; output: Obj }
+    /** 右の棚が出ている（右の棚の画面から SHELF_BEAT_MS ごと）。{ gone: true } は消えるとき。 */
+    'rpg.shelfHere': { input?: Obj; output: Obj }
+    /** 右の棚が今出ているか（大きい画面が開いたときに読む）。 */
+    'rpg.shelfOpen': { output: { open: boolean } }
   }
   interface PluginPanelEvents {
     /** 読み直した・色が変わったときに、開いている画面へ。 */
@@ -55,5 +59,7 @@ declare module 'orca' {
     'rpg.prefs': Obj
     /** スマホで見る設定が変わった（鍵は含めない）。 */
     'rpg.phone': Obj
+    /** 右の棚が出ている・いないが変わった（大きい画面の上の帯の案内）。 */
+    'rpg.shelf': { open: boolean }
   }
 }

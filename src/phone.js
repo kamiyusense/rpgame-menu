@@ -1,12 +1,13 @@
 // スマホから RPGameMenu の画面を見るための、PC 内限定（127.0.0.1）の小さな HTTP サーバー。
 //   - 最初はオフ。使う人が設定でオンにしたときだけ 127.0.0.1 で待ち受ける（0.0.0.0 では待たない）。
-//   - ふだんは見るだけ（GET / HEAD）。書く操作（POST）は次の2種類だけで、ほかは 405 で断る。
+//   - 読むのは GET / HEAD。書く操作（POST）は次の3種類だけで、ほかは 405 で断る。
 //       ・POST /api/pair：ペアリングコードの交換（入口の鍵の受け渡しで、ボットには何も送らない）。
-//       ・POST /api/answer・/api/next：答えを送る・つぎへ進む（「スマホから答える」が ON のときだけ）。
+//       ・POST /api/answer・/api/next：きめることに答えを送る・つぎへ進む（入口の守りを通った機器だけ）。
+//       ・POST /api/act：せっていなどの書く操作（決まった名前 PHONE_ACT_OPS だけ。守りは答えと同じ）。
 //   - ランダムな「つなぐ鍵」か、その鍵で作ったセッションを持つ機器だけが中身を見られる（鍵・番号はログに出さない）。
 //     鍵なしで返すのは、入り直しの案内（401）と、ホーム画面に追加するための説明書・アイコンだけ。
 //   - Host ヘッダは 127.0.0.1・localhost・設定に足したホスト名だけ受ける。
-//   - Orca 本体やファイル・端末には直接つながず、このプラグインの画面とデータだけを返す（答えを送るのは裏方の決まった1つの操作）。
+//   - Orca 本体やファイル・端末には直接つながず、このプラグインの画面とデータだけを返す（答え・つぎ・せっていなどは、裏方の決まった操作だけ）。
 // 使い捨てのペアリングコード（8桁・90秒・1回だけ）を POST /api/pair で、その機器だけのセッション Cookie と交換できる。
 //   - つなぐ鍵（?k=）は今までどおり使える。セッションは鍵そのものを機器に渡さず、鍵を作り直すと全部切れる。
 //   - コードはこの裏方の中だけで覚える（保存しない・ログに出さない）。
@@ -149,7 +150,7 @@ export function isAllowedHost(hostHeader, extraHosts = []) {
 
 /**
  * スマホ接続の設定を整える（最初はオフ）。
- * allowAnswer（スマホから答える）は選べる。allowMerge（Merge の許可）は枠だけで、いつも false（スマホからは出せない）。
+ * スマホからは、いつもきめることに答えられる（前の版で保存した allowAnswer は読まない。裏方が読んだときに設定から消す）。
  */
 export function phoneConfigOf(raw) {
   const o = raw && typeof raw === 'object' ? raw : {}
@@ -168,8 +169,6 @@ export function phoneConfigOf(raw) {
     remotePort,
     autoHost,
     allowedHosts,
-    allowAnswer: o.allowAnswer === true,
-    allowMerge: false,
     icon: phoneIconOf(o.icon)
   }
 }
@@ -593,24 +592,34 @@ const PAIR_PAGE_HEADERS = Object.freeze({
 })
 /** 鍵なしでも返すホーム画面のアイコン（決まった名前の PNG だけ。字面どおりに合うものだけで、%XX の形は通さない）。 */
 const PWA_ICON_PATH = /^\/public\/pwa\/(?:real-face|real-bust|chibi-face|chibi-bust|dot-face|dot|pixel)-(?:192|512)\.png$/
+/** POST を受ける道（ほかの POST は鍵を見る前に 405）。 */
+const POST_PATHS = Object.freeze(['/api/pair', '/api/answer', '/api/next', '/api/act'])
+/**
+ * スマホから受ける「書く操作」（/api/act の op）。答え・つぎと同じ守りを全部通したものだけを裏方へ渡す。
+ *   prefs：せっていなどの覚えを変える（変えてよい項目は裏方の PHONE_PREF_KEYS だけ）。theme：色を変える。
+ */
+export const PHONE_ACT_OPS = Object.freeze(['prefs', 'theme'])
 /** 鍵の Cookie を出し直した時刻を覚える送り元の数。 */
 const MAX_COOKIE_SOURCES = 64
 
 /**
  * 127.0.0.1 だけで待つ、スマホ表示のサーバーを作る。
- * ふだんは見るだけ。getAllowAnswer() が true の間だけ、答えを送る・つぎへ進む（onAnswer・onNext）を受ける。
+ * 入口の守り（鍵・許可するホスト・Funnel を断る）を通った機器から、答えを送る・つぎへ進む・せっていなどを変える（onAnswer・onNext・onAct）を受ける。
  */
 export function createPhoneServer({
   rootDir,
   getToken,
   getAllowedHosts = () => [],
-  getAllowAnswer = () => false,
   getParty,
   getLog = async () => ({ ok: false, reason: '読めない' }),
   getIcon = async () => ({ url: null }),
   getIconChoice = () => DEFAULT_PHONE_ICON,
+  // 「スマホで見る」がオンか。オフにしたら、待ち受けが止まる前でも答え・つぎは送らない。
+  isEnabled = () => true,
   onAnswer = null,
   onNext = null,
+  // スマホからの書く操作（せっていなど）。op が PHONE_ACT_OPS にあるものだけ来る。
+  onAct = null,
   // セッションが変わったとき（保存用。ハッシュだけが渡る）と、時計（テスト用）。
   onSessions = null,
   now = () => Date.now(),
@@ -679,9 +688,6 @@ export function createPhoneServer({
       return res.end(html)
     }
     const method = String(req.method ?? 'GET').toUpperCase()
-    const allowPost = method === 'POST' && typeof getAllowAnswer === 'function' && getAllowAnswer() === true
-    // ペアリングコードの交換（POST /api/pair）だけは、見るだけ（OFF）のときも受ける（答えを送る操作ではなく、入口の鍵の受け渡し）。
-    const isPairPost = method === 'POST' && String(req.url ?? '').split('?')[0] === '/api/pair'
     // 案内（401・403）の言葉は、ブラウザの望む言葉（Accept-Language）で決める。
     const lang = pageLangOf(req.headers['accept-language'])
     const currentIcon = () => {
@@ -691,8 +697,9 @@ export function createPhoneServer({
         return DEFAULT_PHONE_ICON
       }
     }
-    // 1. 見るだけ（OFF）のときは、ペアリングコードの交換のほかの書く操作をすべて断る。ON のときも POST 以外は断る。
-    if (method !== 'GET' && method !== 'HEAD' && !allowPost && !isPairPost) {
+    // 1. 読む（GET・HEAD）と、決まった4つの道への POST（/api/pair・/api/answer・/api/next・/api/act）のほかは、鍵を見る前に断る。
+    const postPath = method === 'POST' ? String(req.url ?? '').split('?')[0] : ''
+    if (method !== 'GET' && method !== 'HEAD' && !POST_PATHS.includes(postPath)) {
       return rejectJson(405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET, HEAD' })
     }
 
@@ -784,11 +791,6 @@ export function createPhoneServer({
       if (isForm) return sendEmpty(res, 303, { location: '/', ...setCookie })
       return sendJson(res, 200, { ok: true }, setCookie)
     }
-    // 見るだけ（OFF）のとき、/api/pair 以外の POST は今までどおり断る。
-    if (method === 'POST' && !allowPost) {
-      return rejectJson(405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET, HEAD' })
-    }
-
     // 4. 鍵の確かめ（鍵なし・違う鍵では中身を一切返さない）
     const expected = tokenNow()
     let { token, fromQuery } = extractToken(req, urlObj)
@@ -852,9 +854,9 @@ export function createPhoneServer({
       return rejectJson(400, { ok: false, error: 'bad_request' })
     }
 
-    // 5. POST ルーティング（スマホから答えるが ON のときだけ /api/answer と /api/next を許可）
+    // 5. POST ルーティング（/api/answer・/api/next・/api/act だけ）
     if (method === 'POST') {
-      if (pathname !== '/api/answer' && pathname !== '/api/next') {
+      if (pathname !== '/api/answer' && pathname !== '/api/next' && pathname !== '/api/act') {
         return rejectJson(405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET, HEAD' })
       }
       if (!isSameOriginPost(req)) {
@@ -871,15 +873,14 @@ export function createPhoneServer({
       } catch (err) {
         return rejectJson(err?.status || 400, { ok: false, error: err?.code || 'bad_request' })
       }
-      // 本文受信中・送信直前に待ち受け停止・再起動・設定 OFF・鍵作り直し・Funnel・許可ホスト除外になった場合は実行しない。
+      // 本文受信中・送信直前に待ち受け停止・再起動・鍵作り直し・オフ・Funnel・許可ホスト除外になった場合は実行しない。
       const canSendNow = () =>
-        server !== null && server === activeServer &&
-        typeof getAllowAnswer === 'function' && getAllowAnswer() === true &&
+        server !== null && server === activeServer && isEnabled() === true &&
         !isFunnelRequest(req) &&
         isAllowedHost(req.headers.host, getAllowedHosts()) &&
         authed(tokenNow())
-      if (server === null || server !== activeServer || typeof getAllowAnswer !== 'function' || getAllowAnswer() !== true) {
-        return rejectJson(405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET, HEAD' })
+      if (server === null || server !== activeServer || isEnabled() !== true) {
+        return rejectJson(503, { ok: false, error: 'stopped' })
       }
       if (isFunnelRequest(req)) {
         return rejectJson(403, { ok: false, error: 'funnel_blocked' })
@@ -907,6 +908,19 @@ export function createPhoneServer({
           return sendJson(res, 200, result ?? { ok: true }, extraHeaders)
         } catch {
           return rejectJson(500, { ok: false, error: 'next_failed' })
+        }
+      }
+      if (pathname === '/api/act') {
+        if (typeof onAct !== 'function') return rejectJson(405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET, HEAD' })
+        // 受ける操作は決まった名前（PHONE_ACT_OPS）だけ。ほかは裏方へ渡さずに断る。
+        const op = body && typeof body === 'object' && !Array.isArray(body) ? body.op : undefined
+        if (typeof op !== 'string' || !PHONE_ACT_OPS.includes(op)) return rejectJson(400, { ok: false, error: 'unknown_op' })
+        try {
+          const result = await onAct(body, { canSend: canSendNow })
+          if (result && result.status === 'revoked') return rejectJson(403, { ok: false, error: 'revoked' })
+          return sendJson(res, 200, result ?? { ok: false }, extraHeaders)
+        } catch {
+          return rejectJson(500, { ok: false, error: 'act_failed' })
         }
       }
     }
@@ -1049,12 +1063,7 @@ export function createPhoneServer({
       server = s
       const addr = s.address()
       listeningPort = typeof addr === 'object' && addr ? addr.port : port
-      // 始めたときの「スマホから答える」の設定に合わせて書く（あとで設定を変えても、待ち受けは続く）。
-      let answering = false
-      try {
-        answering = typeof getAllowAnswer === 'function' && getAllowAnswer() === true
-      } catch {}
-      log(`スマホ表示を開始（127.0.0.1:${listeningPort}・${answering ? 'スマホから答える ON' : '見るだけ'}）`)
+      log(`スマホ表示を開始（127.0.0.1:${listeningPort}）`)
       return { host: '127.0.0.1', port: listeningPort }
     },
     async stop() {

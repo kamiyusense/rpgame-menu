@@ -2,6 +2,21 @@
 
 All notable changes to RPGameMenu are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.1.6
+
+- On the map in the side panel, the top edge of the Barracks box is no longer cut off when the map is scrolled even slightly.
+- In Config, the ally in the Class row can now also be picked from a dropdown list (the ◀ ▶ arrows still work, and both stay in step).
+- In Config, the two choices for Small art are now named A and B (they were "Trial" and "Portrait"). The pictures and your saved choice stay the same.
+- When the side panel is not showing (the right sidebar is closed), the big screen shows a short yellow hint at the top right that opening the right sidebar shows the panel. It goes away as soon as the side panel shows, and it does not flash briefly while the side panel is loading or right after the window is restored.
+- In Config, picking a class now shows right away on every screen (Party, Roster, the side panel and the map). Before, it could take up to about 8 seconds. If the choice cannot be saved, the old class comes back with a short message.
+- The phone view can answer Decisions (send an answer, go to the next) as soon as it is connected. The "Reply from phone" switch and the view-only mode are gone, and a saved OFF from an earlier version no longer blocks answering. The access key, allowed hosts, pairing and Funnel checks stay as they were.
+- Turning Phone view off now also stops an answer that arrives while it is shutting down, and the old "Reply from phone" value is removed from the saved settings (other settings stay the same).
+- Config now opens on the phone too (under More), and you can change your settings there; they are saved in the same place as on the computer. The phone never shows the access key, the QR code or a pairing code, and the Phone view settings stay in Config on the computer.
+- From the start, the phone can do what the computer does where a phone can: answer Decisions, turn Skip confirm on or off, and change the map layout, ❗ only and positions. Opening a chat or a terminal tab stays on the computer. Every change from the phone passes the same checks as an answer.
+- The phone can also change your name for the map and the answer destination, and it can answer a bot's question about merging like any other question. RPGameMenu still never merges anything itself.
+- On the phone, the Swap hint no longer mentions dragging, which the phone does not have.
+- Choosing Talk → Yes (on the map, in the side panel or on the big screen) now brings that bot's chat to the front again. Before, Orca could switch to the bot's workspace but keep another tab in front, so the chat did not show.
+
 ## 0.1.5
 
 - Character pictures no longer go blank when many show at once (for example, the class picker in Config): pictures now load a few at a time and are kept.

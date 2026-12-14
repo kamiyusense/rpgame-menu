@@ -61,6 +61,10 @@ h4 { font-size: 13px; color: var(--label); margin: 10px 0 4px; }
 }
 .wh { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .wh .tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+/* 上の帯の案内（右の棚が出ていないときだけ）。右詰め・黄色の字。紙の色（kami）では黄色が読めないので濃い橙。字は12以上。 */
+.side-hint { margin-left: auto; color: var(--amber); font-size: 12px; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.side-hint[hidden] { display: none; }
+[data-theme="kami"] .side-hint { color: var(--call); }
 .wt { color: var(--label); margin-bottom: 4px; }
 .tog { border: 2px solid var(--edge2); border-radius: 6px; padding: 0 6px; background: rgba(0,0,0,.18); min-height: 24px; }
 .tog[aria-pressed="true"] { border-color: var(--edge); color: var(--hi); background: rgba(255,255,255,.12); }
@@ -356,6 +360,13 @@ textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); borde
 #langpick { font: inherit; font-size: max(12px, 1em); color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 4px; max-width: 100%; min-width: 0; }
 [data-theme="kami"] #langpick { background: rgba(255,255,255,.7); }
 #langpick option { color: #111; background: #fff; }
+/* 職業のなかまの選ぶ箱（#matepick）も言葉の欄と同じ形。名前が長くても行を崩さない：
+   ◀・なかま：・選ぶ箱・▶ は1つの組（.mate-pick）で、組の中では折り返さない。せまいときは選ぶ箱だけが縮む（幅は名前の長さで決めない）。 */
+.mate-pick { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 0; min-width: min(100%, 13em); max-width: 100%; }
+#matepick { font: inherit; font-size: max(12px, 1em); color: var(--text); background: rgba(0,0,0,.25); border: 2px solid var(--edge2); border-radius: 6px; padding: 1px 4px; flex: 0 1 14em; width: 14em; min-width: 4em; max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+[data-theme="kami"] #matepick { background: rgba(255,255,255,.7); }
+#matepick option { color: #111; background: #fff; }
+.mate-pick > .tog, .mate-l { flex: none; white-space: nowrap; }
 /* 見た目を覚えられなかったときの知らせ（字は12・折り返してはみ出さない）。 */
 .look-fail { font-size: 12px; flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .ch.art .zu-chara, .zu-chara.art, .ch.art .zu-chara::before, .ch.art .zu-chara::after, .zu-chara.art::before, .zu-chara.art::after { image-rendering: auto; }
@@ -493,7 +504,6 @@ textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); borde
 .phone-head { padding: 8px; }
 .phone-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .phone-title { margin: 0; font-size: 15px; line-height: 1.2; }
-.phone-ro { font-size: 12px; padding: 2px 6px; border: 1px solid var(--line, rgba(255,255,255,.35)); border-radius: 4px; opacity: .85; }
 .phone-counts { margin-bottom: 6px; }
 /* スマホのタブは下に固定した4つ（マップ・きめること・パーティ・ほか）。幅360pxでも1つ80px以上・高さ52pxで、親指で押しやすく。
    残りのページ（隊列・ステータス・クエスト・ギルド・会話ログ）は「ほか」を押すと、タブのすぐ上に出る。 */
@@ -544,7 +554,6 @@ textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.25); borde
 .phone-main { min-width: 0; max-width: 100%; overflow-x: hidden; }
 .phone-main #page { min-width: 0; max-width: 100%; }
 .phone-page .map { max-width: 100%; overflow-x: auto; }
-.phone-ro-note { margin: 0 0 8px; padding: 6px 8px; border: 1px dashed var(--line, rgba(255,255,255,.3)); border-radius: 4px; }
 .phone-page .all { grid-template-columns: 1fr; }
 .phone-page .all .card { min-width: 0; max-width: 100%; }
 .phone-page .all .card > .ch.card { width: 92px; max-width: 100%; height: auto; aspect-ratio: 104 / 100; }
@@ -627,8 +636,8 @@ button.cnt:hover, button.cnt:focus-visible { background: rgba(255,255,255,.12); 
 /* スマホでは、読むための部品（選択肢・地図の駒・ギルドの人・詰所・あなた・みんなのキュー）を、押せないときも薄くしない。 */
 .phone-page .opt:disabled, .phone-page .pin:disabled, .phone-page .office-p:disabled,
 .phone-page .mlodge:disabled, .phone-page .myou:disabled, .phone-page .mq:disabled { opacity: 1; }
-/* スマホではいつも使えない部品（話しかける・確認を省略・送り先を選ぶ箱・タブを開く・チャットへ）は出さない。送り先の一行（.dest-now）は残す。 */
-.phone-page [data-act="talk"], .phone-page .quick-tog, .phone-page .dest-pick,
+/* スマホではいつも使えない部品（話しかける・タブを開く・チャットへ）は出さない。確認の省略と送り先を選ぶ箱は、スマホでも使えるので出す。 */
+.phone-page [data-act="talk"],
 .phone-page .solo-card .act, .phone-page .jump[data-go="chat"] { display: none; }
 /* スマホの押す所を大きく（選択肢・ボタンは高さ44px、小さい切り替えは36px、地図の小さいアイコンは当たる所だけ広げる）。 */
 .phone-page .opts { gap: 8px; }

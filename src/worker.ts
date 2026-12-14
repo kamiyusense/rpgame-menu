@@ -1,7 +1,7 @@
 // RPGameMenu の裏方（trusted-worker）。
 //   - 見回り：数秒ごとに orca コマンドで全ボットの Item を読み、ユーザー待ちのカードを持つ（src/desk.js・norma.js・orca.js をそのまま使う）。
 //   - 出口：右の棚のパネルと大きい画面へ、ユーザー待ちの数・色を渡す。
-//   - 利用者がオンにしたときだけ、127.0.0.1 で読み取り専用のスマホ画面を出す。
+//   - 利用者がオンにしたときだけ、127.0.0.1 でスマホ画面を出す（見る・きめることに答える・つぎへ・せっていなどを変える。PC でできることのうち、スマホでできるものは最初から全部）。
 //   - 送った記録は、前の単独版（外アプリ）と同じファイル（%LOCALAPPDATA%/rpg-party-menu/sent.json）に置く。どちらから送っても、
 //     もう片方は同じ質問に2回送らない（ロックの中で見てから「送っている」を置く）。
 //   - 送る前に1回だけ、前の保存先を分け合うファイルへ取り込む：今の ID の storage:own に
@@ -28,6 +28,7 @@ import { createUsageReader, USAGE_EVERY_MS, withHp } from './usage.js'
 import { bookCandidates, createMpBook, MP_EVERY_MS, withMp } from './mpbook.js'
 import { createTryArtReader } from './tryart.js'
 import { FIRST_RUN_DELAY_MS, FIRST_RUN_KEY, firstRunAllowed, firstRunCheck, openedMark } from './first-run.js'
+import { createShelfSeen } from './shelf-seen.js'
 import { createPhoneServer, generatePhoneToken, parseAllowedHosts, phoneConfigOf, phoneIconsIn, phoneUrl } from './phone.js'
 import { discoverPhoneRoute, realTailscaleRunner } from './tailscale.js'
 import {
@@ -491,16 +492,24 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     if (phoneServer.running()) {
       // 送った印を出したら世代を進める（その前に始まった作り直しで印を消さない）。
       phoneEpoch++
-      phoneParty = { ...phoneParty, done: phoneCfg.allowAnswer === true ? nav.done : null }
+      phoneParty = { ...phoneParty, done: nav.done }
     }
     orca.panels.post('rpg.nav', nav)
     return { ...r, nav }
   }
   orca.panels.handle('rpg.answer', (input) => submitAnswer(input))
-  orca.panels.handle('rpg.setTheme', async (input) => {
-    const requested = input?.theme
+  orca.panels.handle('rpg.setTheme', (input) => changeTheme(input?.theme))
+  /**
+   * 色を変える（PC の画面とスマホの同じ道）。guard があれば、保存する直前にもう一度確かめ、だめなら何も変えない。
+   */
+  const changeTheme = async (requested: unknown, guard?: () => boolean): Promise<{ theme: string } | null> => {
     const theme = themeOf(requested)
+    let refused = false
     const saved = updateSettings(async () => {
+      if (guard && !guard()) {
+        refused = true
+        return
+      }
       await orca.settings.set('theme', theme)
       themeTouched = true
       settings = { ...settings, theme }
@@ -512,13 +521,15 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       } catch {
         return
       }
+      if (refused) return
       await applyFrameTheme(requested)
     })
     await saved
     await looked
+    if (refused) return null
     await tell()
     return { theme }
-  })
+  }
   // ---- Orca の中の2画面（右の棚のパネル・大きい画面）----
   // 人ごとの覚え（storage:own。どの作業机でも同じ）：右の棚の形・右の列をたたんだか・話しかける前に聞くか・文字・MP の上限・職業。
   let prefsCache: ReturnType<typeof prefsOf> | null = null
@@ -810,6 +821,19 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('rpg.nav', async (input) => (input && typeof input === 'object' && Object.keys(input).length ? go(input) : nav))
   orca.panels.handle('rpg.open', (input) => openScreen(input))
+  // 右の棚が今出ているか（src/shelf-seen.js）。出ている・いないが変わったら、大きい画面へ rpg.shelf を送る（上の帯の案内）。
+  //   「いる」の知らせを受けるのは右の棚（panel の party）からだけ。大きい画面（editor の screen）からの知らせは数えない。
+  const shelfSeen = createShelfSeen({ onChange: (open) => { if (alive) orca.panels.post('rpg.shelf', { open }) } })
+  orca.panels.handle('rpg.shelfHere', (input, context) => {
+    // Orca は呼んだ画面の種類（surface）と、orca-plugin.json の id（contributionId）を付けてくる。右の棚は panel の party。
+    if (context?.panel?.surface !== 'panel' || context.panel.contributionId !== 'party') return { ok: false }
+    // id は右の棚の画面が開くたびに作る印。前の画面の「いない」で今の画面を消さないため（src/shelf-seen.js）。
+    const said = input as { gone?: unknown; id?: unknown } | undefined
+    if (said?.gone === true) shelfSeen.gone(said.id)
+    else shelfSeen.beat(said?.id)
+    return { ok: true }
+  })
+  orca.panels.handle('rpg.shelfOpen', () => ({ open: shelfSeen.open }))
   // 「▶ つぎ」：止まりを解き、いちばん古い質問へ（2つの画面で同じ）。
   const advanceNext = async (
     expectedDone?: { key?: unknown; qv?: unknown } | null,
@@ -863,9 +887,17 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
   orca.panels.handle('rpg.prefs', async (input) => {
     if (!input || !Object.keys(input).length) return visiblePrefs(await loadPrefs())
+    return changePrefs(input)
+  })
+  /**
+   * 覚え（せっていなど）を変える（PC の画面とスマホの同じ道）。
+   * guard があれば、保存する直前にもう一度確かめ、だめなら何も変えずに null。
+   */
+  const changePrefs = (input: Record<string, unknown>, guard?: () => boolean) =>
     // ON／OFF の覚えは見た目の列（loadPrefs を待つので設定の列には入れない）。
-    return updateLook(async () => {
+    updateLook(async () => {
       const prev = await loadPrefs()
+      if (guard && !guard()) return null
       const next = mergePrefs(prev, input)
       try {
         await orca.storage.set('prefs', next)
@@ -883,7 +915,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       if (prev.workerWait !== next.workerWait) await tell()
       return result
     })
-  })
   // 会話ログ：ボットのホームのチャットの最後の数行（読むだけ。動かさない）。
   // スマホに返すぶんは、読めたものだけを時刻つきで覚える（PC の画面が読んだものも、スマホから頼まれて読んだものも同じ所）。
   const phoneLogs = new Map<string, { at: number; result: Record<string, unknown> }>()
@@ -952,14 +983,24 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       const byName = !sameNameBots(b)
       const row = rows.find((x) => x?.kind === 'chat' && want && String(x?.orcaSessionId) === want && String(x?.worktreeId ?? '').startsWith('folder:'))
         ?? (byName ? rows.find((x) => x?.kind === 'chat' && x?.workspace === b.name && String(x?.worktreeId ?? '').startsWith('folder:')) : undefined)
+      // 前に出せたか：ok で、focused が false でない（ほかの切り替えに負けていない）。
+      const front = async (c: string): Promise<boolean> => {
+        const o = JSON.parse(await runners.run(exe(), chatOpenArgs(c, String(b.id))))
+        return Boolean(o?.ok) && o?.result?.focused !== false
+      }
       if (row) {
         await orca.host.call('workspace.open', { workspaceId: String(row.worktreeId) })
-        go({ talking: id, bot: id })
-        return { opened: true, how: 'workspace' }
+        // workspace.open は作業場を出すだけで、その中のチャットのタブは選ばない（前に選んでいたタブのまま）。
+        // だからチャットのタブも前に出す。覚えている id が無ければ、見つけた行のチャット。
+        const c = chat || (row.orcaSessionId ? `chat:${String(row.orcaSessionId)}` : '')
+        if (c && (await front(c))) {
+          go({ talking: id, bot: id })
+          return { opened: true, how: 'workspace' }
+        }
+        return { opened: false, reason: 'このなかまのチャットを Orca で開けなかった' }
       }
       if (chat) {
-        const o = JSON.parse(await runners.run(exe(), chatOpenArgs(chat, String(b.id))))
-        if (o?.ok) {
+        if (await front(chat)) {
           go({ talking: id, bot: id })
           return { opened: true, how: 'chat-tab' }
         }
@@ -1037,7 +1078,9 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   }
   orca.panels.handle('rpg.icon', async (input) => iconOf((input as { bot?: unknown } | undefined)?.bot))
 
-  // スマホから見るための PC 内限定（127.0.0.1）読み取り専用サーバー。最初はオフ。
+  // スマホ用の PC 内限定（127.0.0.1）サーバー。最初はオフ。
+  //   見るほかに、入口の守り（鍵・ペアリング・許可ホスト・Funnel・同じオリジン）を通った答え・「つぎ」・せっていなどの変更を受ける。
+  //   書く操作（答え・つぎ・せっていなどの /api/act）は、オンのときだけ受ける（isEnabled）。「スマホで見る」を変える道は無い。
   const updatePhone = serial()
   const savePhoneSessions = serial()
   let phoneSessionsNext: { list: unknown[] } | null = null
@@ -1053,14 +1096,18 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   let phoneBuiltAt = 0
   const phoneView = ({ bots, soloWorkers, prefs, error, recordError, nav: _nav, ...view }: Awaited<ReturnType<typeof party>>) => ({
     ...view,
-    allowAnswer: phoneCfg.allowAnswer === true,
-    done: phoneCfg.allowAnswer === true ? nav.done : null,
+    done: nav.done,
     bots: bots.map(({ chat, workers, ...b }: any) => ({ ...b, workers: workers.map(stripWorkerLinks) })),
     soloWorkers: soloWorkers.map(stripWorkerLinks),
+    // せっていを見る・変えるのに要るものも渡す（あなたの名前・答えの送り先も。
+    //   鍵・k=・URL・QR・ペアリングコードは渡さない）。
     prefs: {
+      matchFrameColor: prefs.matchFrameColor === true, frameColorFailed: prefs.frameColorFailed === true,
+      shelf: prefs.shelf, askTalk: prefs.askTalk, mpMax: prefs.mpMax,
       plainFont: prefs.plainFont, smallArt: prefs.smallArt, youLook: prefs.youLook,
       workerAlign: prefs.workerAlign, workerWait: prefs.workerWait, mapForm: prefs.mapForm, lang: prefs.lang,
-      quickSend: prefs.quickSend === true
+      quickSend: prefs.quickSend === true, onlyWaiting: prefs.onlyWaiting === true, mapOrder: prefs.mapOrder,
+      youName: prefs.youName, sendTo: prefs.sendTo
     },
     error: error ? 'Orca を読めない' : null,
     recordError: recordError ? '送った記録を読めない' : null
@@ -1125,11 +1172,11 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     // 作っている途中なら、それが終わるのを待つ（古い形を「新しい」として返さない）。古ければ作る。
     if (phoneBuilding) await phoneBuilding
     else if (!phoneFresh()) await rebuildPhone()
-    return { ...phoneParty, allowAnswer: phoneCfg.allowAnswer === true, done: phoneCfg.allowAnswer === true ? (phoneParty.done ?? null) : null }
+    return { ...phoneParty, done: phoneParty.done ?? null }
   }
   const phoneAnswer = async (raw: unknown, opts?: { canSend?: () => boolean }) => {
     const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
-    // スマホからの入力は key・v・qv と回答（o または text）だけに絞り、送り先変更（to）は受理しない。
+    // スマホからの入力は key・v・qv・送り先（to）と回答（o または text）だけに絞る（PC の答えと同じ形）。
     const clean: Record<string, unknown> = {
       key: typeof o.key === 'string' ? o.key : '',
       v: typeof o.v === 'string' ? o.v : '',
@@ -1137,6 +1184,10 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     }
     if (typeof o.text === 'string') clean.text = o.text
     else if (o.o !== undefined) clean.o = o.o
+    // 答えの送り先は PC と同じ：画面に出ていた送り先（ボタンの data-to）をそのまま渡す。
+    //   一覧にいないボットなら、裏方（desk.answer）が何も送らずに断る。
+    if (typeof o.to === 'string' && o.to) clean.to = o.to
+    // 質問が見つからない・送り先が一覧にいないときも、裏方（desk.answer）が何も送らずに断る（PC の答えと同じ守り）。
     const r = await submitAnswer(clean, opts) as { status?: unknown; state?: unknown } | null
     const status = typeof r?.status === 'string' ? r.status : 'error'
     // 送ったあとの作り直しも同じ1本を使う（作っている途中なら、終わったあとに送ったあとの中身でもう一度）。
@@ -1150,20 +1201,45 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
     return advanceNext({ key: o.key, qv: o.qv }, opts)
   }
+  // スマホから変えてよい覚え（PC の せってい・きめること・地図と同じ項目。あなたの名前・答えの送り先も）。
+  //   右の列をたたむ（column）は PC の大きい画面だけの形。
+  const PHONE_PREF_KEYS = Object.freeze(['shelf', 'askTalk', 'plainFont', 'matchFrameColor', 'onlyWaiting', 'mpMax', 'quickSend', 'mapForm', 'mapOrder', 'workerAlign', 'workerWait', 'smallArt', 'youName', 'youLook', 'lang', 'job', 'sendTo'])
+  /** スマホからの書く操作（op は phone.js の PHONE_ACT_OPS で絞ってある）。保存する直前に canSend をもう一度見る。 */
+  const phoneAct = async (raw: unknown, opts?: { canSend?: () => boolean }) => {
+    const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+    const guard = () => typeof opts?.canSend !== 'function' || opts.canSend()
+    if (!guard()) return { ok: false, status: 'revoked' }
+    let done = false
+    if (o.op === 'prefs') {
+      const change = o.change && typeof o.change === 'object' && !Array.isArray(o.change) ? (o.change as Record<string, unknown>) : null
+      const keys = change ? Object.keys(change) : []
+      if (!change || keys.length === 0 || keys.some((k) => !PHONE_PREF_KEYS.includes(k))) return { ok: false, status: 'refused', error: 'unknown_key' }
+      done = (await changePrefs(change, guard)) !== null
+    } else if (o.op === 'theme') {
+      if (typeof o.theme !== 'string' || themeOf(o.theme) !== o.theme) return { ok: false, status: 'refused', error: 'unknown_theme' }
+      done = (await changeTheme(o.theme, guard)) !== null
+    } else return { ok: false, status: 'refused', error: 'unknown_op' }
+    if (!done) return { ok: false, status: 'revoked' }
+    // 変えた覚えでスマホの形を作り直す（次の読み込みで新しい形を返す）。返事に覚えの中身は入れない（名前などを出さない）。
+    if (phoneServer.running()) await rebuildPhone(true)
+    return { ok: true, status: 'done' }
+  }
   let phoneSessionCount = 0
   const phoneServer = createPhoneServer({
     rootDir: ROOT,
     getToken: () => phoneToken,
     // 公開（Funnel）と分かった名前は、許すホストに入っていても通さない（HTTP 側の Funnel の印でも断る）。
     getAllowedHosts: () => phoneRoute?.state === 'funnel' ? phoneCfg.allowedHosts.filter((h) => h !== phoneRoute?.host) : phoneCfg.allowedHosts,
-    getAllowAnswer: () => phoneCfg.enabled === true && phoneCfg.allowAnswer === true && phoneServer.running(),
     getParty: () => phoneSnapshot(),
     getLog: (bot: string) => phoneLog(bot),
     getIcon: (bot: string) => iconOf(bot),
     // ホーム画面に追加するときのアイコン（manifest と apple-touch-icon）。
     getIconChoice: () => phoneCfg.icon,
+    // オフを保存したら、待ち受けを止める前（鍵を保存している間など）に届いた答えも送らない。
+    isEnabled: () => phoneCfg.enabled === true,
     onAnswer: (body: unknown, opts?: { canSend?: () => boolean }) => phoneAnswer(body, opts),
     onNext: (body: unknown, opts?: { canSend?: () => boolean }) => phoneNext(body, opts),
+    onAct: (body: unknown, opts?: { canSend?: () => boolean }) => phoneAct(body, opts),
     // ペアリングコードで入った機器のセッションを覚える（番号のハッシュと期限だけ。番号そのもの・鍵は保存しない）。
     //   Orca を開き直しても、ホーム画面のアプリがそのまま入れるようにする。保存できなくても動きは止めない。
     // 保存は1本の列（savePhoneSessions）に並べる。前の保存が終わってから次を書くので、古い一覧があとから上書きしない。
@@ -1209,8 +1285,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       listenHost: addr?.host ?? '127.0.0.1',
       port: actualPort,
       allowedHosts: phoneCfg.allowedHosts,
-      allowAnswer: phoneCfg.allowAnswer === true,
-      allowMerge: false,
       icon: phoneCfg.icon,
       icons: phoneIcons,
       hasToken: Boolean(phoneToken),
@@ -1256,6 +1330,16 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       return false
     }
     phoneCfg = phoneConfigOf(saved)
+    // 前の版で保存した「スマホから答える」（allowAnswer）は、もう使わないので設定から捨てる。
+    //   ほかの値は保存してあったまま書き戻す（形を整え直さない）。書けなくても動きは止めない（次に読むときにもう一度）。
+    if (saved && typeof saved === 'object' && !Array.isArray(saved) && Object.hasOwn(saved, 'allowAnswer')) {
+      const { allowAnswer: _old, ...rest } = saved as Record<string, unknown>
+      try {
+        await orca.storage.set('phone', rest)
+      } catch {
+        orca.log('スマホ設定の古い項目を消せない（あとでもう一度）')
+      }
+    }
     if (typeof tok === 'string' && /^[A-Za-z0-9_-]{32}$/.test(tok)) {
       phoneToken = tok
       closeStore()
@@ -1366,8 +1450,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       const firstLoad = !phoneLoaded
       if (!(await loadPhone())) return phoneFail('スマホ設定を読み込めない')
       const req = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
-      // Merge をスマホから許す設定は無い（いつも OFF）。ON にする頼みは、ほかの変更もせずに断る。
-      if (req.allowMerge !== undefined && req.allowMerge !== false) return phoneFail('スマホからの Merge は許可できない')
       // 「スマホでつなぐ」は、オンにする → Tailscale を読むだけで探す → 鍵つき URL を出す、を1回で。
       const connect = req.connect === true
       // keepUrl は「出している URL をそのまま返す」だけ（Tailscale を探し直さない・許すホストも変えない）。
@@ -1375,12 +1457,11 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
       const reveal = discover || req.keepUrl === true
       let changed = firstLoad
       const wantEnabled = connect ? true : typeof req.enabled === 'boolean' ? req.enabled : undefined
-      if (typeof wantEnabled === 'boolean' || req.allowedHosts !== undefined || req.port !== undefined || typeof req.allowAnswer === 'boolean' || typeof req.icon === 'string') {
+      if (typeof wantEnabled === 'boolean' || req.allowedHosts !== undefined || req.port !== undefined || typeof req.icon === 'string') {
         const nextHosts = req.allowedHosts !== undefined ? parseAllowedHosts(req.allowedHosts) : null
         const next = phoneConfigOf({
           ...phoneCfg,
           ...(typeof wantEnabled === 'boolean' ? { enabled: wantEnabled } : {}),
-          ...(typeof req.allowAnswer === 'boolean' ? { allowAnswer: req.allowAnswer } : {}),
           // 6つのどれでもない名前は phoneConfigOf が最初のアイコンに戻す。
           ...(typeof req.icon === 'string' ? { icon: req.icon } : {}),
           ...(nextHosts ? { allowedHosts: nextHosts } : {}),
@@ -1486,6 +1567,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     timer = null
     if (firstTimer) clearTimeout(firstTimer)
     firstTimer = null
+    shelfSeen.stop()
     await updatePhone(async () => phoneServer.stop())
     // 並んでいるセッションの保存が終わるのを待つ（止めたあとに書きに行かない）。
     await savePhoneSessions(async () => undefined).catch(() => undefined)

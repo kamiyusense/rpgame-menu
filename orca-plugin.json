@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "rpgame-menu",
   "name": "RPGameMenu",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "repository": "https://github.com/kamiyusense/rpgame-menu",
   "description": "Your Orca bots as an RPG party in a big screen tab and the side panel, kept in sync. Answer them from a game menu. The phone view starts a local server only if you turn it on.",

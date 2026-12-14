@@ -23,7 +23,9 @@ export const ART_FAIL_TRIES = 3
  *   err.gone が true：もう読み直さない。err.busy が true：混んでいただけ（多めに読み直す）。
  * onReady(url, src)：読めたときに1回呼ぶ。中で例外が出ても、読み手は止まらない（onError に渡す）。
  * release(src)：取っておいた URL が要らなくなったときに呼ぶ（blob の URL を手放す）。
- * 戻り値：{ get(url), clear() }。
+ * 戻り値：{ get(url, { first }), clear() }。
+ *   first が true の絵は、列のいちばん前に入れる（もう並んでいれば前へ出す）。見本の並び（職業を選ぶ所）より、
+ *   パーティ・地図の絵を先に読む（開いてすぐ職業を押しても、選んだ絵が見本の後ろで待たない）。
  *   get は読めていれば当てる URL、まだなら null を返し、読む順番に並べる。
  *   clear は取っておいた URL を全部手放して、はじめからにする（読みかけの分は、届いたら手放す）。
  */
@@ -101,12 +103,21 @@ export function createArtLoader({
     }
   }
   return {
-    get(url) {
+    get(url, { first = false } = {}) {
       if (done.has(url)) return done.get(url)
-      if (!queued.has(url) && !gone.has(url)) {
+      if (gone.has(url)) return null
+      if (!queued.has(url)) {
         queued.add(url)
-        queue.push(url)
+        if (first) queue.unshift(url)
+        else queue.push(url)
         pump()
+      } else if (first) {
+        // 並んでいれば前へ出す（読んでいる途中・読み直しを待っている分は、列にいないので何もしない）。
+        const i = queue.indexOf(url)
+        if (i > 0) {
+          queue.splice(i, 1)
+          queue.unshift(url)
+        }
       }
       return null
     },

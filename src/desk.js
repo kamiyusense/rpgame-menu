@@ -817,7 +817,7 @@ export function createDesk({ orca, store = memoryStore(), now = () => Date.now()
     const dest = r.to ? { id: botIds.get(r.to), name: botList.find((b) => b.id === r.to)?.name ?? '' } : null
     const m = answerMessage({ item: card.item, title: String(item.title ?? card.title), questions: verdict.questions, q: card.qIndex, answer: r.answer, at, owner: dest ? fullNames.get(card) ?? card.bot.name : '', lang: lang() })
     if (!m) return drop({ status: 'changed', message: 'Orca ではこの質問が変わった。何も送っていない。' })
-    // Orca へ送る直前に呼び出し元の権限（スマホの allowAnswer・鍵・許可ホスト等）を再確認し、失効していれば送らず印を片づける。
+    // Orca へ送る直前に呼び出し元の権限（スマホの待ち受け・鍵・許可ホスト等）を再確認し、失効していれば送らず印を片づける。
     if (typeof opts?.canSend === 'function' && !opts.canSend()) return drop({ status: 'revoked', message: REVOKED_MESSAGE })
     let sending
     try {

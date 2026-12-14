@@ -406,11 +406,18 @@ export function mapView(bots, jobs, prefs, st = null, ui = {}) {
 /** 地図の形の切り替え（4つ）と「⇄ 入れかえ」。字は12以上。 */
 function mapTools(form, ui, tree = false) {
   const f = MAP_FORMS.map((x) => `<button class="tog" data-act="mapform" data-form="${x.id}" aria-pressed="${form === x.id}" title="${e(t(x.title))}">${e(t(x.label))}</button>`).join('')
-  const swap = `<button class="tog" data-act="swap" aria-pressed="${Boolean(ui?.swap)}" title="${e(t('押してから、入れかえる2体を順に押す（ドラッグでも入れかえられる）'))}">${e(t('⇄ 入れかえ'))}</button>`
-  const hint = ui?.swap ? `<p class="note swap-note" role="status">${e(ui?.swapPick ? t('入れかえる相手を押してね（もう一度同じ子を押すとやめる）。') : t('入れかえる1体目を押してね。ドラッグでも入れかえられる。'))}${e(t(SWAP_RULE))}</p>` : ''
+  const swap = `<button class="tog" data-act="swap" aria-pressed="${Boolean(ui?.swap)}" title="${e(ui?.onPhone ? t('押してから、入れかえる2体を順に押す') : t('押してから、入れかえる2体を順に押す（ドラッグでも入れかえられる）'))}">${e(t('⇄ 入れかえ'))}</button>`
+  const hint = ui?.swap ? `<p class="note swap-note" role="status">${e(ui?.swapPick ? t('入れかえる相手を押してね（もう一度同じ子を押すとやめる）。') : ui?.onPhone ? t('入れかえる1体目を押してね。') : t('入れかえる1体目を押してね。ドラッグでも入れかえられる。'))}${e(t(SWAP_RULE))}</p>` : ''
   // 入れかえられなかったわけ（指揮ボット・ちがう段）。字は12。
   const why = ui?.swapWhy ? `<p class="note swap-note swap-why" role="alert">⚠ ${e(tx(ui.swapWhy))}</p>` : ''
   return `<div class="map-tools" role="group" aria-label="${e(t('マップの形'))}">${tree ? '' : `<span class="dim">${e(t('形：'))}</span>${f}`}${swap}</div>${hint}${why}`
+}
+
+/** スマホの地図の上の道具：地図の形・入れかえ（mapTools と同じ）と「❗だけ」。どれも PC の右の棚と同じ覚えを変える。 */
+export function phoneMapTools(st, ui) {
+  const only = `<button class="tog" data-act="only" aria-pressed="${Boolean(st?.prefs?.onlyWaiting)}">${e(t('❗だけ'))}</button>`
+  const tools = mapTools(ui?.mapForm ?? st?.prefs?.mapForm ?? MAP_FORM_DEFAULT, ui, st?.prefs?.workerAlign === 'center')
+  return `<div class="phone-map-tools">${tools.replace('</div>', `${only}</div>`)}</div>`
 }
 
 /** パーティの窓（見出しはいつも「パーティ」。右上で「ならび：行／地図」）。 */
@@ -712,10 +719,13 @@ export function artSettings(st, look = looks(st), ui = {}) {
   const lookFail = fail ? `<small class="bad look-fail" role="alert">${e(t('見た目を覚えられなかった。いまの「{now}」のまま：{why}', { now: me ? t(me.name) : t('いまの絵（王様）'), why: tx(fail.msg) }))}</small>` : ''
   const you0 = t(YOU_DEFAULT)
   // 絵はプラグインに入っているので、だれの PC でも同じ選択肢。使えない選択肢は出さない（押せないボタン・わけは出さない）。
-  const choices = [look.haveSmall ? tog('smallArt', 'try', look.mode, t('ためし')) : '', look.haveStand ? tog('smallArt', 'stand', look.mode, t('立ち絵')) : ''].join('')
+  // 表示の名前は A（中の値 try：いつものドット絵）・B（中の値 stand：立ち絵）。9言語とも同じ字なので訳さない。中の値と絵は前のまま。
+  const choices = [look.haveSmall ? tog('smallArt', 'try', look.mode, 'A') : '', look.haveStand ? tog('smallArt', 'stand', look.mode, 'B') : ''].join('')
+  // 名前の行は PC とスマホで同じ（ボットへは送らない）。
+  const nameRow = `<p class="set"><span class="gl">${e(t('あなたの名前'))}</span><input id="youname" maxlength="${YOU_NAME_MAX}" value="${e(nameNow)}" placeholder="${e(you0)}" aria-label="${e(t('あなたの名前（{n}字まで。空なら「{you}」）', { n: YOU_NAME_MAX, you: you0 }))}"><button class="tog" data-act="youName">${e(t('きめる'))}</button><small class="dim">${e(t('（{n}字まで。空なら「{you}」。マップとギルドの駒に出る。ボットへは送らない）', { n: YOU_NAME_MAX, you: you0 }))}</small></p>
+`
   return `${choices ? `<p class="set"><span class="gl">${e(t('小さい絵（マップ・ギルド・隊列）'))}</span>${choices}</p>
-` : ''}<p class="set"><span class="gl">${e(t('あなたの名前'))}</span><input id="youname" maxlength="${YOU_NAME_MAX}" value="${e(nameNow)}" placeholder="${e(you0)}" aria-label="${e(t('あなたの名前（{n}字まで。空なら「{you}」）', { n: YOU_NAME_MAX, you: you0 }))}"><button class="tog" data-act="youName">${e(t('きめる'))}</button><small class="dim">${e(t('（{n}字まで。空なら「{you}」。マップとギルドの駒に出る。Orca の外へは送らない）', { n: YOU_NAME_MAX, you: you0 }))}</small></p>
-<p class="set"><label class="gl" for="youlook">${e(t('あなたの見た目'))}</label><select id="youlook" data-act="youLook" title="${e(t('マップ・ギルドの「あなた」の駒の見た目。見本は下の「職業」の並びで見られる'))}">${lookOpts}</select>${lookFail}</p>`
+` : ''}${nameRow}<p class="set"><label class="gl" for="youlook">${e(t('あなたの見た目'))}</label><select id="youlook" data-act="youLook" title="${e(t('マップ・ギルドの「あなた」の駒の見た目。見本は下の「職業」の並びで見られる'))}">${lookOpts}</select>${lookFail}</p>`
 }
 
 /** Tailscale を探した結果を、だれでも分かる短い言葉（1〜2行）と、打つコマンド1行にする。 */
@@ -729,6 +739,12 @@ export const PHONE_ROUTE_HELP = {
   funnelFg: 'この入口はインターネットのだれにでも開いています。安全のため QR は出しません。funnel を動かしているターミナルで Ctrl+C を押して止めてから、もう一度押してください。',
   error: 'Tailscale の様子を読めませんでした。もう一度押してください。'
 }
+
+/**
+ * スマホのせっていで、「スマホで見る」の欄の代わりに出す文（ほかの項目はスマホでも変えられる）。
+ * 合言葉（k=）・QR・ペアリングコードはスマホの画面に出さない（秘密を出してよいのは PC のせっていだけ）。
+ */
+export const PHONE_SET_PC_ONLY = 'スマホで見るの設定（合言葉・QR・ペアリングコード）は、PC の せってい にあります。'
 
 /** 鍵つき URL を出すので、ボタンの横に赤い字で出す注意書き。 */
 export const PHONE_SECRET_WARN = 'QR と URL にはスマホで見るための合言葉が入ります。人に見せたり、写真や配信に映したりしないでください。'
@@ -765,7 +781,7 @@ export function phoneSettings(ui = {}) {
   const hostsVal = typeof ui?.phoneHostsDraft === 'string' ? ui.phoneHostsDraft : (Array.isArray(ph.allowedHosts) ? ph.allowedHosts.join(', ') : '')
   const statusText = ph.error ? e(t('{state}（{why}）', { state: t(ph.running ? '操作できない' : '停止中'), why: tx(ph.error) })) : on
     ? ph.running
-      ? e(t(ph.allowAnswer === true ? '待機中（{host}:{port}・返事も送れる）' : '待機中（{host}:{port}・見るだけ）', { host: ph.listenHost ?? '127.0.0.1', port: ph.port ?? 19865 }))
+      ? e(t('待機中（{host}:{port}・返事も送れる）', { host: ph.listenHost ?? '127.0.0.1', port: ph.port ?? 19865 }))
       : e(t('準備中…'))
     : e(t('停止中（ポートは開いていません）'))
   const route = ph.route && typeof ph.route === 'object' ? ph.route : null
@@ -806,7 +822,6 @@ ${body}
 <p class="set"><label class="gl" for="phoneHosts">${e(t('許すホスト'))}</label><input id="phoneHosts" value="${e(hostsVal)}" placeholder="${e(t('例：my-pc.example.ts.net'))}" aria-label="${e(t('許すホスト（カンマ区切り）'))}"><button class="tog" data-act="phoneHosts">${e(t('きめる'))}</button><small class="dim">${e(t('（「スマホでつなぐ」で自動で入ります。127.0.0.1 と localhost はいつも許可）'))}</small></p>
 <p class="set"><span class="gl">${e(t('つなぐ鍵'))}</span>${on || ph.hasToken === true ? `<button class="tog" data-act="phoneRotate">${e(t('鍵を作り直す'))}</button><small class="dim">${e(t('（前の QR と URL は使えなくなります）'))}</small>` : `<small class="dim">${e(t('（オンにすると鍵が作られます）'))}</small>`}</p>
 ${on && ph.running ? phonePairRow(ui) : ''}
-<p class="set" role="group" aria-label="${e(t('スマホから答える'))}"><span class="gl">${e(t('スマホから答える'))}</span>${opt('phoneAllowAnswer', 'true', ph.allowAnswer === true, 'ON')}${opt('phoneAllowAnswer', 'false', ph.allowAnswer === true, 'OFF')}<small class="dim">${e(t('（OFF なら見るだけ。ON でスマホから返事を送れます。Merge の許可：OFF）'))}</small></p>
 ${phoneIconRow(ph)}
 <p class="dim phone-guide">${e(t(PHONE_GUIDE)).replaceAll('{cmd}', '<code>tailscale serve</code>')}</p>
 </div>
@@ -814,10 +829,9 @@ ${phoneIconRow(ph)}
 }
 
 /**
- * くわしい設定の最後の案内。前の「見るだけの入口を開きます」は、返事を送れるようになった今と合わない。
- *   既定は見るだけ・「スマホから答える」を ON にしたときだけ返事を送れる・Merge の許可はいつも OFF、を書く。
+ * くわしい設定の最後の案内。スマホからも PC と同じことができる（Merge の質問にも答えられる。RPGameMenu は自分で Merge しない）・Tailscale の中だけで見る、を書く。
  */
-export const PHONE_GUIDE = 'この PC の中だけ（127.0.0.1）でスマホ用の入口を開きます。最初は見るだけです。この「くわしい設定」で「スマホから答える」を ON にしたときだけ、スマホから返事を送れます（Merge の許可はいつも OFF）。スマホからは、自分の Tailscale（tailnet）の中だけで届く通り道（{cmd}）を通して見ます。Funnel などだれでも届く公開にはしないでください。'
+export const PHONE_GUIDE = 'この PC の中だけ（127.0.0.1）でスマホ用の入口を開きます。スマホからも、きめることへの返事や せってい の変更など、PC でできることを最初からできます（チャットを開くことはできません。Merge の質問にもスマホから答えられます。RPGameMenu が自分で Merge することはありません）。スマホからは、自分の Tailscale（tailnet）の中だけで届く通り道（{cmd}）を通して見ます。Funnel などだれでも届く公開にはしないでください。'
 export const PAIR_FAILED = 'ペアリングコードを出せませんでした。スマホで見るが動いているか確かめて、もう一度押してください。'
 export const PAIR_EXPIRED = 'ペアリングコードの期限が切れました。使うときは、もう一度出してください。'
 export const PAIR_USED = 'スマホがつながったので、ペアリングコードを消しました。'
@@ -898,6 +912,9 @@ ${localUrl ? `<p class="set phone-url-row"><small class="dim">${e(t('この PC �
 </div>`
 }
 
+/** 職業を覚えられなかったとき：職業の並びの下に、わけを出す（並びは保存済みの職業にもどっている）。 */
+const jobFail = (ui) => (ui?.prefsError?.keys?.includes('job') ? `<p class="bad" role="alert">${e(t('覚えられなかった：{why}', { why: tx(ui.prefsError.msg) }))}</p>` : '')
+
 function pageSettings(st, b, jobs, ui = {}) {
   const p = st.prefs ?? {}
   const look = looks(st)
@@ -906,6 +923,8 @@ function pageSettings(st, b, jobs, ui = {}) {
   const chosen = b?.job ? findJob(b.job) : null
   const prev = b ? stepBot(st.bots, b.id, -1) : null
   const next = b ? stepBot(st.bots, b.id, 1) : null
+  // なかまは ◀ ▶ で1人ずつ送るほか、選ぶ箱（#matepick）で全員から選べる。どちらも nav.bot を変えるだけ（screen.js）。
+  const mateOpts = b ? list(st.bots).map((x) => `<option value="${e(x.id)}"${x.id === b.id ? ' selected' : ''}>${e(x.name)}</option>`).join('') : ''
   return `<div class="settings">
 ${langSettings(st)}
 <p class="set"><span class="gl">${e(t('色'))}</span>${THEMES.map((th) => opt('theme', th.id, st.theme, t(th.label))).join('')}</p>
@@ -917,15 +936,15 @@ ${langSettings(st)}
 <p class="set"><span class="gl">${e(t('文字'))}</span>${opt('plainFont', 'false', p.plainFont, t('ドット風'))}${opt('plainFont', 'true', p.plainFont, t('ふつうの文字'))}</p>
 ${artSettings(st, look, ui)}
 <p class="set"><span class="gl">${e(t('MP の上限'))}</span><input id="mpmax" inputmode="numeric" value="${e(p.mpMax ?? 400000)}" aria-label="${e(t('MP の上限'))}"><button class="tog" data-act="mpMax">${e(t('きめる'))}</button><small class="dim">${e(t('（最初は40万）'))}</small></p>
-${b ? `<p class="set"><span class="gl">${e(t('職業'))}</span><button class="tog" data-act="mate" data-bot="${e(prev.id)}" aria-label="${e(t('前のなかま'))}">◀</button> ${e(t('なかま：'))}<b>${e(b.name)}</b> <button class="tog" data-act="mate" data-bot="${e(next.id)}" aria-label="${e(t('次のなかま'))}">▶</button></p>
+${b ? `<p class="set"><span class="gl">${e(t('職業'))}</span><span class="mate-pick"><button class="tog" data-act="mate" data-bot="${e(prev.id)}" aria-label="${e(t('前のなかま'))}">◀</button><label class="mate-l" for="matepick">${e(t('なかま：'))}</label><select id="matepick" data-act="matePick" title="${e(b.name)}">${mateOpts}</select><button class="tog" data-act="mate" data-bot="${e(next.id)}" aria-label="${e(t('次のなかま'))}">▶</button></span></p>
 <div class="jobs"><button class="job" data-act="job" data-bot="${e(b.id)}" data-v="" aria-pressed="${!chosen}">${e(t('おまかせ'))}${!chosen && job ? e(t('（{a}）', { a: t(job.name) })) : ''}</button>${JOBS.map(
     (j) => {
       const p = bigBg(j, 'listening', look)
       return `<button class="job" data-act="job" data-bot="${e(b.id)}" data-v="${e(j.file)}" aria-pressed="${chosen?.file === j.file}"><span class="zu-chara${p.cls}" data-bg="${e(p.bg)}"></span>${e(t(j.name))}</button>`
     }
-  ).join('')}</div>` : ''}
-${phoneSettings(ui)}
-<p class="dim">${e(t('ここで変えられるのは見た目とスマホ閲覧用の設定だけ。ボットの動きや指示は変えない。'))}</p></div>`
+  ).join('')}</div>${jobFail(ui)}` : ''}
+${ui?.onPhone ? `<p class="dim phone-set-note">${e(t(PHONE_SET_PC_ONLY))}</p>` : `${phoneSettings(ui)}
+<p class="dim">${e(t('ここで変えられるのは見た目とスマホ閲覧用の設定だけ。ボットの動きや指示は変えない。'))}</p>`}</div>`
 }
 
 /**
@@ -946,7 +965,8 @@ export function page(st, nav, ui) {
   const b = pickBot(nav, st?.bots)
   switch (nav?.page) {
     case 'map':
-      return mapView(list(st?.bots), jobs, st?.prefs ?? {}, st, ui)
+      // スマホには右の棚が無いので、地図の形・❗だけ・入れかえを地図の上に出す（PC の右の棚と同じ覚えを変える）。
+      return `${ui?.onPhone ? phoneMapTools(st, ui) : ''}${mapView(list(st?.bots), jobs, st?.prefs ?? {}, st, ui)}`
     case 'row': {
       const bots = list(st?.bots)
       return bots.length

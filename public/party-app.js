@@ -64,6 +64,32 @@ function gaugeLayout(doc) {
   }
 }
 
+/**
+ * 職業を決め直した状態を返す（変わらなければ st のまま）。
+ * 裏方は見回り（8秒ごと）で一覧を作り直すまで、ボットの job を古いまま返す。覚え（rpg.prefs）は保存してすぐ
+ * 開いている画面ぜんぶに届くので、画面の側で「押したばかりの職業（temp）→ 覚え（st.prefs.jobs）→ 選んでいないときの職業（jobBase）」
+ * の順に決め直す。jobBase がない（前の形の一覧）ときは、覚えでは決め直さない。
+ */
+export function withJobs(st, temp = null) {
+  if (!Array.isArray(st?.bots)) return st
+  const own = (o, k) => o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k)
+  const jobs = st.prefs?.jobs
+  let changed = false
+  const bots = st.bots.map((b) => {
+    const raw = String(b?.id ?? '')
+    const id = raw.toLowerCase()
+    const base = typeof b?.jobBase === 'string' ? b.jobBase : null
+    let job
+    if (own(temp, id)) job = temp[id] || (base ?? '')
+    else if (base === null || jobs === null || typeof jobs !== 'object') return b
+    else job = typeof jobs[raw] === 'string' ? jobs[raw] : typeof jobs[id] === 'string' ? jobs[id] : base
+    if (job === b.job) return b
+    changed = true
+    return { ...b, job }
+  })
+  return changed ? { ...st, bots } : st
+}
+
 const SENT_MSG = { already: 'この質問にはもう送ってある。2回は送らない。', changed: '質問が変わった（か、もう閉じた）。何も送っていない。新しい質問を見てね。' }
 
 /**
@@ -120,13 +146,17 @@ export function createApp({ api, render, onNav = () => {}, doc = document, hold 
     if (doc.body) doc.body.dataset.theme = st.theme ?? 'yozora'
     doc.documentElement.classList.toggle('plain', Boolean(st.prefs?.plainFont))
     const gaugeFocus = doc.activeElement?.classList?.contains('gbox') ? doc.activeElement.id : null
-    render(st, nav, ui)
+    // 職業は、押したばかりの職業（ui.jobTemp）→ 覚え（st.prefs.jobs）の順で決め直してから描く。
+    render(withJobs(st, ui.jobTemp), nav, ui)
     layoutGauges(gaugeFocus)
     // ためしの絵（./sprites-try/・./sprites-try/card/）も当てる。決まった置き場所の png だけ（try-art.js の BG_OK）。
     // 絵の場所は決まった置き場所の png だけ。読めていない絵は、読めたときに当てる（一度に読みすぎると Orca が断るため）。
-    for (const s of doc.querySelectorAll('[data-bg]')) {
-      if (!BG_OK.test(s.dataset.bg)) continue
-      const src = art ? art.get(s.dataset.bg) : s.dataset.bg
+    // 読む順：パーティ・地図などの絵を先に（列の前へ）、職業を選ぶ所の見本（.jobs）は後ろへ。
+    //   前へ入れる分は下から入れるので、上から順に読む。
+    const bgs = [...doc.querySelectorAll('[data-bg]')].filter((s) => BG_OK.test(s.dataset.bg))
+    const sample = (s) => Boolean(s.closest?.('.jobs'))
+    for (const s of [...bgs.filter(sample), ...bgs.filter((s) => !sample(s)).reverse()]) {
+      const src = art ? art.get(s.dataset.bg, { first: !sample(s) }) : s.dataset.bg
       if (src) paint(s, src)
     }
     for (const b of doc.querySelectorAll('[data-w]')) b.style.width = `${Math.max(0, Math.min(100, Number(b.dataset.w) || 0))}%`
@@ -168,7 +198,8 @@ export function createApp({ api, render, onNav = () => {}, doc = document, hold 
   // その場で切り替えた地図の形・並び（ui の仮の値）は、覚えが届いたら外す
   // （保存の返事・設定の知らせ・読み直し）。保存の途中は外さない（古い知らせで一瞬もどらないように）。
   // 外したあとは、保存した値（＝別の右の棚で変えた値も）を出す。
-  const TEMP = ['mapForm', 'mapOrder']
+  // jobTemp：せっていで押した職業（{ ボット id: 職業 }。'' はおまかせ）。保存の返事を待たずに出す（withJobs）。
+  const TEMP = ['mapForm', 'mapOrder', 'jobTemp']
   let saving = 0
   let prefsSeq = 0
   const settle = () => {
@@ -267,6 +298,19 @@ export function createApp({ api, render, onNav = () => {}, doc = document, hold 
       settle()
       draw()
     })
+  }
+  /**
+   * 職業を選ぶ（せってい）。押したらすぐ、選んだ形と絵を出す（保存の返事は待たない）。
+   * 覚えられなかったら、prefs が仮の値を外して保存済みの職業にもどし、わけを出す。
+   */
+  const setJob = (bot, file) => {
+    const id = String(bot ?? '').toLowerCase()
+    const v = typeof file === 'string' ? file : ''
+    const run = prefs({ job: { bot, file: v } })
+    // prefs が保存の数を数えてから置く（返事が来るまで settle で外れない）。
+    ui.jobTemp = { ...(ui.jobTemp ?? {}), [id]: v }
+    draw()
+    return run
   }
 
   /**
@@ -387,6 +431,7 @@ export function createApp({ api, render, onNav = () => {}, doc = document, hold 
     go,
     open,
     prefs,
+    setJob,
     setTheme,
     send,
     next,

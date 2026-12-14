@@ -166,6 +166,11 @@ function treeRow(families, index, width) {
 const LODGE_W = 108
 const LODGE_H = 124
 const LODGE_FACES = 2
+/**
+ * 詰所の箱の上のすき間。地図の窓は少しでも下へスクロールしていると上が切れるので、
+ * 箱のふちを地図のいちばん上に付けない（キューの絵の上のすき間と同じくらい）。
+ */
+export const LODGE_TOP = 8
 
 const QUEUE_W = GEOM.top.queue * 2
 const LODGE_MIN_W = 72
@@ -200,7 +205,7 @@ function layoutTree({ bots, soloWorkers, width: M, form, onlyWaiting, youWaiting
   const faces = [...shown.filter((w) => w.state === 'waiting'), ...shown.filter((w) => w.state === 'working')].slice(0, LODGE_FACES)
   const lodge = {
     x: g.boxX,
-    y: 0,
+    y: LODGE_TOP,
     w: g.boxW,
     h: g.lodgeH,
     n: shown.length,
@@ -231,10 +236,10 @@ function layoutTree({ bots, soloWorkers, width: M, form, onlyWaiting, youWaiting
   box(you.x - GEOM.top.you, 40, 2 * GEOM.top.you, GEOM.top.h - 40)
   box(queue.x - 20, 10, 40, 30)
   box(queue.x - queue.w / 2, 40, queue.w, GEOM.top.h - 40)
-  box(lodge.x, 0, lodge.w, lodge.h)
+  box(lodge.x, lodge.y, lodge.w, lodge.h)
   line(youWaiting > 0 ? 'wait' : 'quiet', `M${queue.x + 24},22 H${you.x - 24}`)
   if (lodge.x > you.x + 24) line(lodge.waiting > 0 ? 'wait' : lodge.working > 0 ? 'work' : 'quiet', `M${you.x + 24},22 H${lodge.x}`)
-  let y = lodge.h
+  let y = lodge.y + lodge.h
   if (moving.length) {
     const label = onlyWaiting ? t('あなた待ち {n}体', { n: moving.length }) : t('動いている {n}体', { n: moving.length })
     y = divider(label, y, 'w')

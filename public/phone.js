@@ -1,7 +1,8 @@
 // スマホから RPGameMenu の画面を見るためのスクリプト。
 //   - PC の右の棚・大きい画面と同じ中身（party-ui.js）を、スマホの幅（360〜430px）で崩れずに表示する。
-//   - PC で「スマホから答える」が OFF なら見るだけ。ON のときだけ、きめることの答えと「つぎ」を送れる。
-//   - チャットへ飛ぶ・端末を開く・設定を変える操作は、どちらのときも行わない。
+//   - PC でできることのうち、スマホでできるものは最初から全部できる（答え・「つぎ」・せっていの変更・地図の形と並び）。
+//     せっていに、スマホで見るの設定（合言葉・QR・ペアリングコード）は出さない。
+//   - チャットへ飛ぶ・端末を開く（仕組みの上でできない）操作は行わない。名前・答えの送り先も PC と同じに変えられる。
 // 下に固定した4つのタブ（マップ・きめること・パーティ・ほか）、書きかけの保護、ペアリングコードでの入り直し。
 // 詰所・作業員・上の数からの移動、打っている最中に質問が入れ替わったときの守り、
 //   「届いたかもしれない」の知らせ、日本語の変換中の描き直し、会話ログの読み直し、通信の時間切れ。
@@ -10,7 +11,8 @@
 import { decideParts, DECIDE_PARTS, page, counts, staleBar } from './party-ui.js'
 // 8秒ごとの読み込みで同じ中身なら描き直さない（入力中のコード・スクロール・読み上げを保つ）。つながらない回が続いたら知らせる。
 //   「ほか」を開いている間は後ろを inert にし、閉じたら「ほか」へ手元を戻す。入力欄で打っている間は下のタブを隠す。
-import { pickBot, e } from './party-core.js'
+import { mpInput, pickBot, e } from './party-core.js'
+import { swapCheck, swapOrder, SWAP_WHY } from './party-map.js'
 import { BG_OK } from './try-art.js'
 import { addDict, detectLang, getLang, hasDict, langOf, langOfState, localeOf, setLang, t } from './i18n/core.js'
 import { dictLoader } from './phone-dict.js'
@@ -26,7 +28,8 @@ const PHONE_PAGES = [
   { id: 'quest', label: 'クエスト' },
   { id: 'zu', label: 'ギルド' },
   { id: 'decide', label: 'きめること' },
-  { id: 'log', label: '会話ログ' }
+  { id: 'log', label: '会話ログ' },
+  { id: 'settings', label: 'せってい' }
 ]
 
 // ---- pure:start ----
@@ -37,13 +40,14 @@ const MAX_ANSWER_CHARS = 2000
 const PHONE_MAIN_TABS = ['map', 'decide', 'all']
 /** 下のタブの名前が1行に入らないとき（画面を大きくした人など）に、折ってよい所（頭から何文字か。言葉ごと・ページごと）。ここに無い名前は折らない。 */
 const TAB_BREAK_AT = { ja: { decide: 3, all: 2 }, en: { decide: 4 }, es: { decide: 4 }, pt: { decide: 4 }, fr: { decide: 4, all: 4 }, de: { decide: 3 } }
-const PHONE_MORE_TABS = ['row', 'status', 'quest', 'zu', 'log']
+const PHONE_MORE_TABS = ['row', 'status', 'quest', 'zu', 'log', 'settings']
 const NOTE_RECONNECT = 'つなぎ直してください（鍵が切れました）。'
 const NOTE_TOO_LONG = '文字が長すぎます（2000字まで）。'
 // 読み込み直しは自動で済んでいるので、「読み込み直してください」は外した。
 const NOTE_CHANGED = '質問が新しくなりました。'
 const NOTE_FAILED = '送信できませんでした。'
-const NOTE_VIEW_ONLY = 'いまは見るだけです。書きかけはこのスマホに残してあります。'
+// せっていなど（/api/act）を変えられなかったとき。覚えは前のまま。
+const NOTE_ACT_FAILED = '変えられませんでした。もう一度ためしてください。'
 // 裏方の maybe（Orca が時間内に答えない・途中で止まった）と、こちらの時間切れ。送れたかもしれないので「送信できませんでした」とは言わない。
 const NOTE_MAYBE = '届いたかもしれません。PC の Orca のチャットで確かめてください。'
 const NOTE_ALREADY = 'この質問にはもう送ってあります。'
@@ -98,9 +102,9 @@ function tabName(name, lang, id, esc) {
 /**
  * 答えを送ったあとの知らせを、裏方が本当に返す形から決める。
  *   401 → つなぎ直し。413・payload_too_large・2000字より長い文 → 長すぎ。changed → 質問が新しくなった。
- *   405（送っている間に「スマホから答える」が OFF になった）→ 見るだけ。sent だけが「送れた」。
+ *   sent だけが「送れた」。
  *   already → もう送ってある（質問は新しくなっていない）。maybe → 届いたかもしれない（PC で確かめる）。
- *     revoked（送る直前に OFF になった。HTTP 200 で返る）→ 見るだけ。
+ *     revoked（送る直前に待ち受けが止まった・鍵が変わった。HTTP 200 で返る）→ 送れなかった。
  *   already は、記録の様子（state）が sent（届いたと確かめてある）のときだけ「もう送ってあります」。
  *     maybe・sending・分からないときは、届いたかどうか確かめられていないので「届いたかもしれません（PC で確かめて）」。
  */
@@ -109,7 +113,6 @@ function answerOutcome(status, data, textLength) {
   if (status === 413 || data?.error === 'payload_too_large' || Number(textLength) > MAX_ANSWER_CHARS) return { sent: false, note: NOTE_TOO_LONG }
   if (data?.status === 'changed') return { sent: false, note: NOTE_CHANGED }
   if (data?.status === 'already') return { sent: false, note: data.state === 'sent' ? NOTE_ALREADY : NOTE_MAYBE }
-  if (status === 405 || data?.status === 'revoked') return { sent: false, note: NOTE_VIEW_ONLY }
   if (status >= 200 && status < 300 && data?.status === 'maybe') return { sent: false, note: NOTE_MAYBE }
   if (status >= 200 && status < 300 && data?.status === 'sent') return { sent: true, note: '' }
   return { sent: false, note: NOTE_FAILED }
@@ -121,7 +124,6 @@ function answerOutcome(status, data, textLength) {
 function nextNote(status, data) {
   if (status === 401) return NOTE_RECONNECT
   if (data?.stale === true) return NOTE_CHANGED
-  if (status === 405) return NOTE_VIEW_ONLY
   if (!(status >= 200 && status < 300)) return NOTE_FAILED
   if (data?.ok === false) return NOTE_NEXT_WAIT
   return ''
@@ -295,7 +297,7 @@ function dropDraft(dk) {
 }
 // showSolo＝設定が「分ける」でも、きめることに作業員の許可待ちカードを出す（スマホでは、何を待っているかを読める所がここだけ）。
 // noTerminal＝端末タブを開けない（地図の許可待ちの説明を、押した先の「ギルドの詰所を開く」にする）。
-const ui = { busy: null, note: '', drafts: loadDrafts(), mode: null, log: null, officeFilter: 'all', mapW: 340, more: false, showSolo: true, noTerminal: true }
+const ui = { busy: null, note: '', drafts: loadDrafts(), mode: null, log: null, officeFilter: 'all', mapW: 340, more: false, showSolo: true, noTerminal: true, onPhone: true }
 /**
  * きめることに出す知らせ（ui.note）の中身。描くたびに、いま出している質問に合わせて文を組み立てる。
  *   result＝送った結果 { dk, label, key, seen, own }。いま出している質問が dk と違えば、どの質問への返事かを頭に付ける。
@@ -510,46 +512,29 @@ function applyAssets(root) {
   }
 }
 
-function enforceReadOnly(root, canAnswer) {
-  // 見るだけ（OFF）：答える・送る・チャットへ飛ぶ・端末を開く操作は無効化し、案内を出す。
-  // 返事OK（ON）：きめることの選択肢・入力・送信・つぎ を許可し、チャット・端末・送り先変更は無効のままにする。
-  // 地図の「作業員の詰所」（open-lodge）・作業員の駒（open-worker）・許可待ちだけのときの「あなた」「みんなのキュー」
-  //   （warp-decide の mode="worker"）は、スマホではギルドの詰所へ飛ぶ（端末タブは開かない。押しても無反応、をなくす）。
-  const viewActions = canAnswer
-    ? ['page', 'status', 'mate', 'decide', 'pickq', 'jump-quest', 'jump-rec', 'office-filter', 'warp-decide', 'open-lodge', 'open-worker', 'pick', 'quickpick', 'submit', 'next']
-    : ['page', 'status', 'mate', 'decide', 'pickq', 'jump-quest', 'jump-rec', 'office-filter', 'warp-decide', 'open-lodge', 'open-worker']
-  for (const el of root.querySelectorAll('button[data-act], select, textarea')) {
-    if (el.tagName === 'TEXTAREA') {
-      if (!canAnswer) el.disabled = true
+/**
+ * スマホで押してよいものだけを残す。PC でできることのうち、スマホでできるものは最初から全部押せる
+ *   （きめることの選択肢・入力・送信・つぎ・確認の省略、せっていの各項目、地図の形・❗だけ・入れかえ）。
+ * 仕組みの上でできないもの（チャットを開く・端末タブを開く）は押せない。
+ * 地図の「作業員の詰所」（open-lodge）・作業員の駒（open-worker）・許可待ちだけのときの「あなた」「みんなのキュー」
+ *   （warp-decide の mode="worker"）は、スマホではギルドの詰所へ飛ぶ（端末タブは開かない。押しても無反応、をなくす）。
+ */
+export const PHONE_ACTIONS = Object.freeze(['page', 'status', 'mate', 'decide', 'pickq', 'jump-quest', 'jump-rec', 'office-filter', 'warp-decide', 'open-lodge', 'open-worker',
+  'pick', 'quickpick', 'submit', 'next', 'quick',
+  'theme', 'matchFrameColor', 'shelf', 'workerAlign', 'workerWait', 'askTalk', 'plainFont', 'smallArt', 'mpMax', 'job', 'youName',
+  'mapform', 'only', 'swap', 'swappick', 'swapno'
+])
+/** スマホで選べる選ぶ箱（言葉・あなたの見た目・せっていのなかま・きめることの答えの送り先）。 */
+export const PHONE_SELECTS = Object.freeze(['langPick', 'youLook', 'matePick', 'sendto'])
+function enforcePhone(root) {
+  for (const el of root.querySelectorAll('button[data-act], select')) {
+    const act = el.dataset.act
+    if (el.tagName === 'SELECT') {
+      if (!PHONE_SELECTS.includes(act)) el.disabled = true
       continue
     }
-    const act = el.dataset.act
     // ギルドの中の作業員（open-worker）は、もうギルドにいるので押せないまま（飛ぶ先がない）。
-    if (!viewActions.includes(act) || el.dataset.go === 'chat' || (act === 'open-worker' && nav.page === 'zu')) el.disabled = true
-    if (!canAnswer && act === 'decide' && el.matches('.acts .act')) el.textContent = t('▶ きめることを見る')
-  }
-  // 見るだけの案内は、文が前と同じなら作り直さない（本文は読み上げの対象なので、8秒ごとに同じ文を読ませない）。
-  let want = ''
-  let kept = false
-  if (!canAnswer && nav.page === 'decide') {
-    want = t('スマホからは見るだけです。答える操作は PC の Orca から行います。')
-    // 書きかけがあるまま見るだけになったら、消えていないことを知らせる（ON に戻ると続きから送れる）。
-    const free = root.querySelector('#free')
-    const d = free ? ui.drafts.get(free.dataset.dk) : null
-    if (d && (String(d.text ?? '').trim() || Number.isInteger(d.picked))) {
-      want += ' ' + t('書きかけは残してあります。PC で「スマホから答える」を ON に戻すと、続きから送れます。')
-      kept = true
-    }
-  }
-  const olds = [...root.querySelectorAll('.phone-ro-note')]
-  if (want && olds.length === 1 && olds[0].textContent === want && olds[0].classList.contains('phone-draft-kept') === kept) return
-  for (const oldNote of olds) oldNote.remove()
-  if (want) {
-    const notice = document.createElement('p')
-    notice.className = 'dim phone-ro-note'
-    notice.textContent = want
-    if (kept) notice.classList.add('phone-draft-kept')
-    root.prepend(notice)
+    if (!PHONE_ACTIONS.includes(act) || el.dataset.go === 'chat' || (act === 'open-worker' && nav.page === 'zu')) el.disabled = true
   }
 }
 
@@ -699,11 +684,7 @@ function drawNow() {
   if (bar && bar.getAttribute('content') !== color) bar.setAttribute('content', color)
   document.documentElement.classList.toggle('plain', Boolean(st.prefs?.plainFont))
 
-  const canAnswer = st.allowAnswer === true
-  const ro = document.querySelector('.phone-ro')
-  if (ro) ro.textContent = t(canAnswer ? '返事OK' : '見るだけ')
-
-  nav = { ...nav, done: canAnswer ? (st.done ?? null) : null }
+  nav = { ...nav, done: st.done ?? null }
   // 「✓ 送った」が新しく付いたら、前の知らせ（送信できませんでした など）は消す（食い違う2つを並べない）。
   const doneMark = nav.done ? `${nav.done.key ?? ''}|${nav.done.qv ?? ''}` : ''
   // 「✓ 送った」から次の質問へ進んだときも、前の知らせは消す（前の質問についての知らせを、次の質問の下に残さない）。
@@ -792,10 +773,9 @@ function drawNow() {
       // own＝その質問そのものの下に出した。
       if (say.result.dk && say.result.dk === newDk) say.result.own = true
     }
-    // 部品の印には「見るだけ／返事OK」も入れる（ボタンを止めた・戻したときは中身が同じでも入れ直す）。
-    const partSig = (n) => `${canAnswer ? 1 : 0}|${parts?.[n] ?? ''}`
+    const partSig = (n) => parts?.[n] ?? ''
     if (old && old.isConnected && parts?.dk && old.dataset?.dk === parts.dk) {
-      // 同じ質問の入力欄は作り直さず、選択肢・ボタン・古いデータ警告・見るだけ案内だけを一か所で更新する。
+      // 同じ質問の入力欄は作り直さず、選択肢・ボタン・古いデータ警告だけを一か所で更新する。
       // どれも、中身が前と同じなら入れ直さない（押している指・読み上げの位置を外さない）。
       const staleHtml = staleBar(st)
       if (staleHtml !== lastStale) {
@@ -814,26 +794,28 @@ function drawNow() {
       }
       // 部品を差し替えたので、ページ全体の「前の中身」はもう今の画面と同じではない（次に丸ごと描くときは必ず描く）。
       lastPage = ''
-      old.disabled = !canAnswer || Boolean(parts.busy)
-      // 見るだけになって入力欄が止まっている間に、欄の中身が覚えている書きかけとずれたら、書きかけに合わせ直す
-      //   （変換の途中で止められて欄だけ短くなっても、ON に戻ったときに書きかけがそのまま出る）。打っている最中は触らない。
+      old.disabled = Boolean(parts.busy)
+      // 送っている間など入力欄が止まっている間に、欄の中身が覚えている書きかけとずれたら、書きかけに合わせ直す。打っている最中は触らない。
       if (document.activeElement !== old || old.disabled) {
         const kept = String(ui.drafts.get(parts.dk)?.text ?? '')
         if (old.value !== kept) old.value = kept
       }
       applyAssets(pageEl)
-      enforceReadOnly(pageEl, canAnswer)
+      enforcePhone(pageEl)
     } else {
       if (nav.page === 'map') {
         const w = Math.floor(pageEl.clientWidth || window.innerWidth - 36)
         ui.mapW = Math.max(280, Math.min(480, w))
       }
       // 304 や中身が同じ読み込みでは、#page を丸ごと入れ直さない（スクロール位置・手元・読み上げを保つ）。
-      //   待ち時間（N分待ち）など時間で変わる字が変わったときだけ描き直す。見るだけ／返事OK が変わったときも描き直す。
+      //   待ち時間（N分待ち）など時間で変わる字が変わったときだけ描き直す。
       const staleHtml = staleBar(st)
-      const html = staleHtml + page(st, nav, ui)
-      const sig = `${canAnswer ? 1 : 0}|${nav.page}\n${html}`
-      if (sig !== lastPage) {
+      // せっていなどを変えられなかったときの知らせ（きめることは、答えの知らせの所に出す）。
+      const actHtml = ui.actNote ? `<p class="note bad act-note" role="alert">${e(t(ui.actNote))}</p>` : ''
+      const html = staleHtml + actHtml + page(st, nav, ui)
+      const sig = `${nav.page}\n${html}`
+      // 名前の欄で打っている間は丸ごと描き直さない（打った字・カーソルを消さない。手元が離れたら描き直す）。
+      if (sig !== lastPage && !typingName()) {
         const back = focusKey(pageEl)
         pageEl.innerHTML = html
         lastPage = sig
@@ -845,7 +827,7 @@ function drawNow() {
           }
         }
         applyAssets(pageEl)
-        enforceReadOnly(pageEl, canAnswer)
+        enforcePhone(pageEl)
         // 読み込みで質問が入れ替わったときは、新しい質問の入力欄へ手元を戻さない
         //   （キーボードが出たまま、前の質問のつもりで次の質問に打ち続けない。送信は取り消せない）。
         // 選択肢・送るボタンへも戻さない（同じ番号の選択肢に手元が移ると、決定キー1つで新しい版に送ってしまう）。
@@ -1065,9 +1047,7 @@ async function pullOnce() {
       // PC までは届いている（鍵だけの問題）ので、「つながっていない」は出さない。
       markOnline()
       drawErrors()
-      // 見出しと「返事OK」を、つながる前の形に戻す（古いまま残さない）。
-      const ro = document.querySelector('.phone-ro')
-      if (ro) ro.textContent = t('見るだけ')
+      // 見出しを、つながる前の形に戻す（古いまま残さない）。
       const head = $('title')
       if (head) head.textContent = t('パーティ')
       const voice = $('phone-say')
@@ -1146,6 +1126,11 @@ function go(change) {
   const moved = nav.page !== from
   if (moved) {
     forgetNote()
+    // せっていなどを変えられなかった知らせ・地図の入れかえ中は、ページを替えたら閉じる。
+    ui.actNote = ''
+    ui.swap = false
+    ui.swapPick = null
+    ui.swapWhy = ''
     if (from === 'log') {
       ui.log = null
       logFor = null
@@ -1238,7 +1223,7 @@ function doAct(d) {
       else if (d.mode === 'decide') go({ page: 'decide', ...(d.q ? { q: d.q } : {}) })
       break
     case 'pick': {
-      if (!st?.allowAnswer || !d.dk) break
+      if (!st || !d.dk) break
       const cur = ui.drafts.get(d.dk) ?? { text: '', picked: null }
       const o = Number(d.o)
       // 送ったあとで選び直したら、もう「自分が送った質問」とは数えない。
@@ -1248,25 +1233,194 @@ function doAct(d) {
       break
     }
     case 'quickpick': {
-      if (!st?.allowAnswer || !d.q || !d.v || !d.qv || ui.busy) break
+      if (!st || !d.q || !d.v || !d.qv || ui.busy) break
       if (d.dk && String(ui.drafts.get(d.dk)?.text ?? '').trim()) break
-      void postAnswer(d.dk, { key: d.q, v: d.v, qv: d.qv, o: Number(d.o) })
+      void postAnswer(d.dk, { key: d.q, v: d.v, qv: d.qv, ...toOf(d), o: Number(d.o) })
       break
     }
     case 'submit': {
-      if (!st?.allowAnswer || !d.q || !d.v || !d.qv || !d.dk || ui.busy) break
+      if (!st || !d.q || !d.v || !d.qv || !d.dk || ui.busy) break
       const draft = ui.drafts.get(d.dk) ?? { text: '', picked: null }
       const txt = String(draft.text ?? '').trim()
-      if (txt) void postAnswer(d.dk, { key: d.q, v: d.v, qv: d.qv, text: txt })
-      else if (Number.isInteger(draft.picked)) void postAnswer(d.dk, { key: d.q, v: d.v, qv: d.qv, o: draft.picked })
+      if (txt) void postAnswer(d.dk, { key: d.q, v: d.v, qv: d.qv, ...toOf(d), text: txt })
+      else if (Number.isInteger(draft.picked)) void postAnswer(d.dk, { key: d.q, v: d.v, qv: d.qv, ...toOf(d), o: draft.picked })
       break
     }
     case 'next': {
-      if (!st?.allowAnswer || ui.busy) break
+      if (!st || ui.busy) break
       void postNext()
       break
     }
+    // ここから下は、PC と同じ覚え（せってい・確認の省略・地図）を変える操作。送るのは /api/act（決まった名前だけ）。
+    case 'quick':
+      void postAct({ op: 'prefs', change: { quickSend: st?.prefs?.quickSend !== true } })
+      break
+    case 'theme':
+      void postAct({ op: 'theme', theme: String(d.v ?? '') })
+      break
+    case 'askTalk':
+    case 'plainFont':
+    case 'matchFrameColor':
+      void postAct({ op: 'prefs', change: { [d.act]: d.v === 'true' } })
+      break
+    case 'shelf':
+    case 'workerAlign':
+    case 'workerWait':
+    case 'smallArt':
+      void postAct({ op: 'prefs', change: { [d.act]: String(d.v ?? '') } })
+      break
+    case 'mpMax': {
+      const n = mpInput($('mpmax')?.value)
+      if (n === null) {
+        ui.actNote = 'MP の上限は数で書いてね（例：400000 か 40万）。'
+        draw()
+      } else void postAct({ op: 'prefs', change: { mpMax: n } })
+      break
+    }
+    case 'youName':
+      saveYouName()
+      break
+    case 'job':
+      if (d.bot) void postAct({ op: 'prefs', change: { job: { bot: d.bot, file: String(d.v ?? '') } } })
+      break
+    case 'only':
+      void postAct({ op: 'prefs', change: { onlyWaiting: !st?.prefs?.onlyWaiting } })
+      break
+    case 'mapform':
+      ui.mapForm = d.form
+      draw()
+      void postAct({ op: 'prefs', change: { mapForm: String(d.form ?? '') } })
+      break
+    // 位置の入れかえ（PC の右の棚と同じ決まり：同じ組どうしだけ・指揮ボットは動かせない）。押してから、2体を順に押す。
+    case 'swap':
+      ui.swap = !ui.swap
+      ui.swapPick = null
+      ui.swapWhy = ''
+      draw()
+      break
+    case 'swapno':
+      ui.swapPick = null
+      ui.swapWhy = SWAP_WHY.lead
+      draw()
+      break
+    case 'swappick':
+      if (!ui.swapPick || ui.swapPick === d.bot) {
+        ui.swapWhy = ''
+        ui.swapPick = ui.swapPick === d.bot ? null : d.bot
+        draw()
+      } else swapBots(ui.swapPick, d.bot)
+      break
   }
+}
+
+/** 2体の位置を入れかえ、PC と同じ覚え（mapOrder）に置く。だめなときは、わけを地図の上に出す。 */
+function swapBots(a, b) {
+  const ok = swapCheck(st?.bots, a, b)
+  ui.swapPick = null
+  if (!ok.ok) {
+    ui.swapWhy = ok.why
+    draw()
+    return
+  }
+  const next = swapOrder(st?.bots, ui.mapOrder ?? st?.prefs?.mapOrder, a, b)
+  ui.swapWhy = ''
+  if (!next) {
+    draw()
+    return
+  }
+  ui.mapOrder = next
+  draw()
+  void postAct({ op: 'prefs', change: { mapOrder: next } })
+}
+
+// 選ぶ箱：言葉・あなたの見た目は覚えを変える。せっていのなかまは、見る子を替えるだけ（PC と同じ）。
+document.addEventListener('change', (ev) => {
+  const el = ev.target
+  const act = el?.dataset?.act
+  if (!act || el.disabled || !PHONE_SELECTS.includes(act)) return
+  if (act === 'matePick') {
+    if (el.value) go({ bot: String(el.value) })
+  } else if (act === 'langPick') void postAct({ op: 'prefs', change: { lang: String(el.value ?? '') } })
+  else if (act === 'youLook') void postAct({ op: 'prefs', change: { youLook: String(el.value ?? '') } })
+  else if (act === 'sendto') {
+    // 答えの送り先（PC と同じ覚え）。選ぶだけでは何も送らない。
+    const b = (Array.isArray(st?.bots) ? st.bots : []).find((x) => x.id === el.value)
+    void postAct({ op: 'prefs', change: { sendTo: b ? { id: b.id, name: b.name } : null } })
+  }
+})
+
+/** ボタンに付いていた送り先（data-to）。無ければ持ち主へ（何も付けない）。 */
+const toOf = (d) => (d?.to ? { to: String(d.to) } : {})
+
+/** 「あなた」の名前をきめる（空なら「あなた」に戻る。形をそろえるのは裏方）。PC と同じ覚え。 */
+function saveYouName() {
+  const field = $('youname')
+  // 名前の欄が無い（せってい を開いていない）ときは何もしない（空の名前を送らない）。
+  if (!field && typeof ui.youDraft !== 'string') return
+  const v = typeof ui.youDraft === 'string' ? ui.youDraft : String(field?.value ?? '')
+  ui.youDraft = undefined
+  void postAct({ op: 'prefs', change: { youName: v } })
+}
+// 名前の書きかけは覚えるだけ（描き直さない）。打っている間（手元が名前の欄にある間）は、ページを丸ごと描き直さない。
+document.addEventListener('input', (ev) => {
+  if (ev.target?.id === 'youname') ui.youDraft = String(ev.target.value ?? '')
+})
+document.addEventListener('keydown', (ev) => {
+  if (ev.target?.id === 'youname' && ev.key === 'Enter' && ev.isComposing !== true && ev.keyCode !== 229) {
+    ev.preventDefault()
+    saveYouName()
+  }
+})
+document.addEventListener('focusout', (ev) => {
+  if (ev?.target?.id === 'youname') setTimeout(() => draw(), 0)
+})
+const typingName = () => document.activeElement?.id === 'youname'
+
+/**
+ * 覚え（せっていなど）を変える頼みを送る。守りは答えと同じ（鍵かセッション・同じオリジン・JSON だけ）。
+ * 送っている間は重ねて送らない。変えられなかったら、ページの上に知らせを出す（書いていた覚えは PC と同じく元のまま）。
+ */
+let acting = false
+async function postAct(body) {
+  if (!st || acting) return false
+  acting = true
+  ui.actNote = ''
+  let ok = false
+  try {
+    await timed(SEND_TIMEOUT_MS, async (sig, late) => {
+      const res = await fetch('/api/act', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        ...sig
+      })
+      const data = await res.json().catch(() => null)
+      if (late()) throw new Error('timeout')
+      if (res.status === 401) setNote(NOTE_RECONNECT)
+      ok = res.ok && data?.ok === true
+    })
+  } catch {
+    ok = false
+  } finally {
+    acting = false
+  }
+  if (!ok) {
+    // きめること（確認の省略）は答えの知らせの所に、ほかのページはページの上に出す。
+    if (nav.page === 'decide') setNote(NOTE_ACT_FAILED)
+    else ui.actNote = NOTE_ACT_FAILED
+    // 先に替えておいた地図の形・並びは、覚えに合わせて戻す。
+    ui.mapForm = undefined
+    ui.mapOrder = undefined
+  }
+  appliedSeq = ++pullSeq
+  await reload()
+  if (ok) {
+    ui.mapForm = undefined
+    ui.mapOrder = undefined
+  }
+  draw()
+  return ok
 }
 
 /**
@@ -1276,7 +1430,7 @@ function doAct(d) {
  *   変換が終わったら（compositionend）、確定した文で書きかけと画面を合わせる。
  */
 function takeFree(el, settle) {
-  if (!(el instanceof HTMLTextAreaElement) || !st?.allowAnswer) return
+  if (!(el instanceof HTMLTextAreaElement) || !st) return
   const dk = el.dataset.dk || el.closest('[data-dk]')?.dataset?.dk
   if (!dk) return
   const had = Boolean(String(ui.drafts.get(dk)?.text ?? '').trim())

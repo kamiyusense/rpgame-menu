@@ -4,6 +4,7 @@ import { createApp } from './party-app.js'
 import { askTalk, PAIR_LEFT, syncOfficeLodge, TALK_SHELF_HINT } from './party-ui.js'
 import { mpInput, pickBot } from './party-core.js'
 import { renderScreen } from './screen-render.js'
+import { createSideHint } from './side-hint.js'
 import { detectLang, note, orcaLang, setLang, t, tx } from './i18n/index.js'
 import { createTyping } from './typing.js'
 import { copyNote, copyText, createPhoneReveal, pairAnnounce, pairSecondsLeft, pairUsedBy, trapTabTarget, withoutSecrets } from './phone-reveal.js'
@@ -366,8 +367,9 @@ document.addEventListener('click', (ev) => {
     case 'mate':
       void app.go({ bot: d.bot })
       break
+    // 押したらすぐ選んだ形と絵を出す（保存の返事を待たない。覚えられなかったら元にもどして知らせる。party-app.js の setJob）。
     case 'job':
-      void app.prefs({ job: { bot: d.bot, file: d.v } })
+      void app.setJob(d.bot, d.v)
       break
     // 小さい絵の切り替え（ためし／立ち絵）と、「あなた」の名前・見た目。大きい絵の切り替えはない（いつもカード）。
     case 'smallArt':
@@ -422,9 +424,6 @@ document.addEventListener('click', (ev) => {
     case 'phoneMore':
       app.ui.phoneMore = !app.ui.phoneMore
       app.draw()
-      break
-    case 'phoneAllowAnswer':
-      void updatePhone({ allowAnswer: d.v === 'true' })
       break
     // ホーム画面に追加するときのアイコン（6つから選ぶ）。
     //   QR を出しているあいだは keepUrl を送り、今の URL を残す（Tailscale は探し直さない。答えが届く前に閉じたら updatePhone が URL を外す）。
@@ -491,6 +490,11 @@ document.addEventListener('change', (ev) => {
     return
   }
   // 画面の言葉（選ぶ箱）。押しただけ（click）では何もしない。選んだら覚える（知らない値は裏方の prefsOf が「じどう」に戻す）。
+  // せっていの「職業」のなかま（選ぶ箱）。◀ ▶ と同じく、選んだ子を nav.bot にするだけ（その子の職業の選びに切りかわる）。
+  if (el?.dataset?.act === 'matePick') {
+    if (el.value) void app.go({ bot: String(el.value) })
+    return
+  }
   if (el?.dataset?.act === 'langPick') {
     void app.prefs({ lang: String(el.value ?? '') })
     return
@@ -550,3 +554,34 @@ async function openWorker(terminal, worktreeId) {
 const officeFilter = new URLSearchParams(location.search).get('of')
 if (officeFilter === 'wait' || officeFilter === 'lodge') app.ui.officeFilter = officeFilter
 await app.reload()
+// 右の棚（右サイドバーの RPGameMenu）が出ていないときだけ、上の帯に案内を出す（public/side-hint.js）。
+// 出ているかは裏方が覚えている（src/shelf-seen.js）。変わったら rpg.shelf が届く。開いたときと、窓が見えたときはきく。
+const hintEl = document.getElementById('sidehint')
+const sideHint = createSideHint({
+  show: () => { if (hintEl) hintEl.hidden = false },
+  hide: () => { if (hintEl) hintEl.hidden = true }
+})
+let shelfTold = 0 // rpg.shelf が届いた回数
+api.plugin.on('rpg.shelf', (s) => {
+  shelfTold += 1
+  sideHint.set(Boolean(s?.open))
+})
+// 裏方にきく。きいている間に rpg.shelf が届いたら、そちらのほうが新しいので答えは使わない。
+const askShelf = () => {
+  const told = shelfTold
+  void api.plugin.request('rpg.shelfOpen').then((r) => {
+    if (shelfTold === told) sideHint.set(Boolean(r?.open))
+  }).catch(() => undefined)
+}
+// 窓が隠れている間は案内を出さない。見えたら待ち直して、裏方にきき直す（隠れている間のタイマーの間引きのため。public/side-hint.js）。
+const followVisibility = () => {
+  if (document.visibilityState === 'hidden') {
+    sideHint.pause()
+    return
+  }
+  sideHint.resume()
+  askShelf()
+}
+if (document.visibilityState === 'hidden') sideHint.pause()
+askShelf()
+document.addEventListener('visibilitychange', followVisibility)

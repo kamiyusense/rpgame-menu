@@ -390,6 +390,8 @@ export function buildParty(zu, deck, { done = () => null, jobs = {}, icons = new
       short: shortName(b.fullName ?? b.name),
       lead: Boolean(b.lead),
       job: str(jobs[id] ?? b.job ?? ''),
+      // 覚え（prefs.jobs）で選んでいないときの職業。画面は覚えが届いたらすぐ、これと覚えから職業を決め直す（見回りを待たない）。
+      jobBase: str(b.job ?? ''),
       agent: str(b.agent),
       state,
       label: qs.length ? '返事待ち' : str(b.label),

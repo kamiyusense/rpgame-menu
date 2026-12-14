@@ -4,6 +4,8 @@
 // ・右の列を描き直しても、「なかま」の小窓のスクロールの位置を保つ（8秒ごとの描き直しで先頭へ戻っていた）。
 import { decideParts, DECIDE_PARTS, page, place, side, useLang } from './party-ui.js'
 import { pageLabel, pickBot } from './party-core.js'
+import { SIDE_HINT_TEXT } from './side-hint.js'
+import { t } from './i18n/index.js'
 
 /** 部品ごとに、最後に入れた HTML（同じなら差し替えない）。 */
 const lastHtml = new WeakMap()
@@ -24,6 +26,9 @@ export function renderScreen(doc, st, nav, ui) {
   const lang = useLang(st)
   if (doc.documentElement && doc.documentElement.lang !== lang) doc.documentElement.lang = lang
   const b = pickBot(nav, st.bots)
+  // 上の帯の案内の文（出す・出さないは screen.js。ここでは言葉だけ合わせる）。
+  const hint = $('sidehint')
+  if (hint) hint.textContent = t(SIDE_HINT_TEXT)
   $('title').textContent = pageLabel(nav.page) + (['status', 'quest', 'log'].includes(nav.page) && b ? `\u2003${b.name}` : '')
   const pg = $('page')
   const old = $('free')
@@ -46,8 +51,8 @@ export function renderScreen(doc, st, nav, ui) {
   } else {
     const focus = doc.activeElement?.id
     // せっていの「あなたの名前」（youname）も、描き直したあとに手元とカーソルを戻す（書きかけは ui.youDraft から出る）。
-    // 「あなたの見た目」の選ぶ箱（youlook）も手元を戻す。言葉の選ぶ箱（langpick）も同じ。
-    const keep = focus === 'free' || focus === 'youname' || focus === 'youlook' || focus === 'langpick' || focus === 'phoneHosts' || focus === 'phoneWarnChk'
+    // 「あなたの見た目」の選ぶ箱（youlook）も手元を戻す。言葉の選ぶ箱（langpick）・職業のなかまの選ぶ箱（matepick）も同じ。
+    const keep = focus === 'free' || focus === 'youname' || focus === 'youlook' || focus === 'langpick' || focus === 'matepick' || focus === 'phoneHosts' || focus === 'phoneWarnChk'
     const caret = keep && typeof doc.activeElement.selectionStart === 'number' ? doc.activeElement.selectionStart : null
     const html = page(st, nav, ui)
     // 中身が前と同じなら差し替えない（8秒ごとの描き直しで、開いている選ぶ箱を閉じない。送り先の選び欄と同じ考え）。

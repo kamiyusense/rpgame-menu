@@ -5,6 +5,7 @@ import { shelf } from './party-ui.js'
 import { cardFor, miniPlace, viewBox, WIDE_SHELF } from './party-core.js'
 import { swapCheck, swapOrder, SWAP_WHY } from './party-map.js'
 import { detectLang, getLang, note, orcaLang, setLang, t } from './i18n/index.js'
+import { SHELF_BEAT_MS } from './side-hint.js'
 
 const api = globalThis.orca
 const root = document.getElementById('shelf')
@@ -283,4 +284,17 @@ async function openWorker(terminal, worktreeId) {
   app.ui.shelfNote = r?.opened ? '' : note('端末を開けなかった：{why}', { why: r?.reason ?? '' })
   app.draw()
 }
+// 右の棚が出ていることを、出ている間だけ裏方へ知らせる（大きい画面の上の帯の案内。src/shelf-seen.js）。
+// Orca は右サイドバーを閉じたとき・ほかのタブにしたとき、この画面を消す。消えるときは「いない」を知らせる。
+// 窓が隠れている間はタイマーが遅れるので、見えるようになったらすぐ知らせ直す。
+// 読み込み（app.reload）を待たずに始める。読み込みが遅いと、その間だけ大きい画面に案内が出てしまう。
+// 開くたびに印（shelfId）を作って添える。前に開いていた画面の「いない」が遅れて届いても、今の画面の「いる」を消さない。
+const shelfId = Math.random().toString(36).slice(2, 12) + Date.now().toString(36)
+const shelfHere = (gone = false) => api.plugin.request('rpg.shelfHere', gone ? { gone: true, id: shelfId } : { id: shelfId }).catch(() => undefined)
+void shelfHere()
+setInterval(() => void shelfHere(), SHELF_BEAT_MS)
+addEventListener('pagehide', () => void shelfHere(true))
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void shelfHere()
+})
 await app.reload()
